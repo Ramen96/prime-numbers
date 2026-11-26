@@ -12,7 +12,7 @@ It's a joke built with real engineering. Two rules shape everything:
 1. **Every prime, in order, with no composites and none skipped.**
 2. **The code is never the limit.** Only the device (memory, time, browser caps) decides how far it gets.
 
-The prime finder, `wasm/sieve.c`, is written in C and compiled to WebAssembly with Emscripten. The site is Next.js (App Router) and TypeScript, deployed on Vercel. [How it works](https://everyprimenumber.com/how-it-works) explains the math for a general audience; this README explains the design.
+The prime finder, `wasm/sieve.c`, is written in C and compiled to WebAssembly with Emscripten. The site is Next.js (App Router) and TypeScript, deployed on Vercel. [How it works](https://everyprimenumber.com/how-it-works) explains the math for a general audience; this README explains the design. That page comes in four levels of depth: each section starts with the basics and opens to “A bit deeper” (the default), “Under the hood” and “Turtles all the way down”. A switch sets every section at once, `?level=1` to `4` links to a depth for one visit, the reader's choice is remembered in the browser, and every level is in the HTML, so it reads without JavaScript (`lib/howItWorksDepth.ts`, `app/components/DepthSection.tsx`, `DepthSwitch.tsx`).
 
 ## Architecture
 
