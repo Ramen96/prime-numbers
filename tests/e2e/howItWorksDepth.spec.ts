@@ -9,17 +9,17 @@ import { expect, test, type Page } from "@playwright/test";
 const LEVEL_NAMES = ["The basics", "A bit deeper", "Under the hood", "Turtles all the way down"];
 /** Every section and its deepest level, as built. */
 const SECTION_DEPTHS: Record<string, number> = {
-  "what-is-a-prime-number": 3,
+  "what-is-a-prime-number": 4,
   "sieve-of-eratosthenes": 3,
   "segmented-sieve": 4,
-  "constant-memory-infinite-scroll": 3,
+  "constant-memory-infinite-scroll": 4,
   "how-many-primes-below-x": 4,
   "javascript-number-limit": 4,
-  "proving-huge-primes": 3,
-  "independent-checks": 3,
+  "proving-huge-primes": 4,
+  "independent-checks": 4,
   "gpu-proofs": 4,
-  "displaying-long-primes": 3,
-  "measuring-speed": 3,
+  "displaying-long-primes": 4,
+  "measuring-speed": 4,
 };
 /** Ids that were sections before the layering, now inside merged ones: links to them must still land. */
 const MOVED_ANCHORS = ["why-check-up-to-square-root", "ramanujan-series", "estimated-positions", "numbers-bigger-than-64-bits"];

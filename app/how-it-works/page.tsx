@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
 import { Article } from "../components/Article";
 import { APPLY_DEPTH_SCRIPT } from "@/lib/howItWorksDepth";
+import { GPU_CALL_TIMEOUT_MS } from "@/lib/primes/remoteGpuStripper";
 import { CodeBlock } from "../components/CodeBlock";
 import { DepthSection } from "../components/DepthSection";
 import { DepthSwitch } from "../components/DepthSwitch";
@@ -130,6 +131,17 @@ export default function HowItWorksPage() {
               So if nothing up to √n divides <code>n</code>, nothing above it does either: its
               partner would have turned up first. For 1,000,003 that means 168 divisions, one by
               each prime up to 1,000, instead of a million.
+            </p>
+          </>
+        }
+        turtles={
+          <>
+            <p>
+              Trial division is fine for small numbers, but not for the far end of the list.
+              Near 10²⁶, just past where the site switches to proofs, √<em>n</em> is 10¹³, and
+              there are about 346 billion primes below that to try, for one number. At 300
+              digits it would be about 3 × 10¹⁴⁷ divisions. That’s why the list uses a sieve up
+              close and proofs far out, and never divides its way to an answer.
             </p>
           </>
         }
@@ -265,41 +277,43 @@ function sieveSegment(low, high, basePrimes, isComposite) {
         turtles={
           <>
             <p>
-              To sieve near <em>x</em> completely, the worker needs every prime up to √<em>x</em>,
-              which gets slower and takes more memory as <em>x</em> grows. So past a point, it stops
-              doing that. It sieves with only a small set of base primes, which crosses off most
-              composites, and proves each number that survives with a Miller–Rabin test: the same
-              deterministic test the site uses to check every prime before it’s shown (see{" "}
-              <a href="#independent-checks">how the site checks its own answers</a>), written again
-              in C. Proving a prime costs about
-              the same however large the sieve was, so this soon wins by a long way: near 2⁶³ on a laptop, about
-              2 ms a batch instead of 39 ms, and 4 MB of base primes instead of 150 MB.
+              To sieve near <em>x</em> completely, the worker needs every prime up to
+              √<em>x</em>. That gets slower, and takes more memory, as <em>x</em> grows. So past
+              a point it stops. It sieves with only a small set of base primes, which still
+              crosses off most composites, and tests each number that survives with
+              Miller–Rabin: the same deterministic test the site uses to check every prime
+              before it’s shown (see <a href="#independent-checks">how the site checks its own
+              answers</a>), written again in C. A test costs about the same however many base
+              primes the sieve used, so this soon wins by a long way. Near 2⁶³ on a laptop, a
+              batch takes about 2 ms instead of 39 ms, with 4 MB of base primes instead of 150
+              MB.
             </p>
             <p>
-              Where that point is depends on your device, so the worker measures it. The first time
-              you go past 2³², it times real batches both ways at 2³⁶, 2⁴⁰, 2⁴⁴ and so on, stopping
-              where the partial sieve is clearly faster, then tries a few sizes for the small set of
-              base primes and keeps the fastest. Past 2⁶⁴, where the arithmetic changes, it times
-              those sizes again. Both ways must find exactly the same primes, or the site stops with
-              an error, so every measurement is also a check. That proof only holds below
-              3,317,044,064,679,887,385,961,981 (about 3.3 × 10²⁴). Past it, each number the sieve
-              can’t cross off needs a real primality proof, which has{" "}
-              <a href="#proving-huge-primes">its own section below</a>.
+              Where that point is depends on your device, so the worker measures it. The first
+              time you go past 2³², it times real batches both ways at 2³⁶, 2⁴⁰, 2⁴⁴ and so on,
+              and stops where the partial sieve is clearly faster. Then it tries a few sizes for
+              the small set of base primes and keeps the fastest. Past 2⁶⁴, where the arithmetic
+              changes, it times those sizes again. Both ways must find exactly the same primes,
+              or the site stops with an error, so every measurement is also a check.
+              Miller–Rabin with these bases is only a proof below
+              3,317,044,064,679,887,385,961,981 (about 3.3 × 10²⁴). Past it, each number the
+              sieve can’t cross off needs a real proof, which has <a href="#proving-huge-primes">its
+              own section below</a>.
             </p>
             <p>
-              How much memory that is comes from your device, not from the code: a quarter of its
-              memory where the browser reports it (browsers report at most 8 GB, so at most 2 GB).
-              Staying within it is better than the browser closing the tab. Where
-              the browser doesn’t say, the worker keeps growing until an allocation fails, at most to
-              the 4 GB a WebAssembly module can address, and then puts its base primes back exactly
-              as they were. The threaded sieve’s shared memory has to be reserved in full up front,
-              so it’s sized from the same budget; some browsers won’t reserve much (iOS Safari refuses
-              4 GB), so where one says no, the worker asks for half, then half again. Before a jump,
-              it works out the least
-              memory the base primes could possibly need; if even that won’t fit, it skips building
-              them and sieves partially straight away. A WebAssembly module’s memory never shrinks,
-              so if a worker has grown large, jumping somewhere smaller starts a fresh one to give the
-              memory back.
+              How much memory the base primes may use comes from your device, not from the code:
+              a quarter of its memory, where the browser reports it. Browsers report at most 8
+              GB, so that’s at most 2 GB. Staying within it is better than the browser closing
+              the tab. Where the browser doesn’t say, the worker keeps growing until an
+              allocation fails, at most to the 4 GB a WebAssembly module can address, and then
+              puts its base primes back exactly as they were.
+            </p>
+            <p>
+              The threads’ shared memory has to be reserved in full up front, so it’s sized from
+              the same budget. Some browsers won’t reserve much (iOS Safari refuses 4 GB), so
+              where one says no, the worker asks for half, then half again. Before a jump, it
+              works out the least memory the base primes could possibly need. If even that won’t
+              fit, it skips building them and sieves partially straight away.
             </p>
           </>
         }
@@ -348,6 +362,27 @@ function sieveSegment(low, high, basePrimes, isComposite) {
               The worker only works when the list asks for more, so it never runs ahead into
               numbers nobody has scrolled to. While it works, it runs flat out on its background
               threads, leaving one core free, so the page stays responsive.
+            </p>
+          </>
+        }
+        turtles={
+          <>
+            <p>
+              Memory for the base primes is reserved in one go before sieving starts, instead of
+              grown a step at a time. The amount comes from li(<em>x</em>), which is just above
+              the number of primes below <em>x</em> at every size the sieve reaches. So the
+              worker reserves that many bytes, plus 1% and 64 KB for the rare gap too big for
+              one byte. If that’s ever short, the C code grows the storage itself.
+            </p>
+            <p>
+              WebAssembly memory never shrinks. After a jump near 2⁶³, the worker holds about
+              150 MB of base primes. So when a jump needs less than a quarter of what the worker
+              holds, and it holds at least 128 MB, the site starts a fresh worker. It builds
+              only what the new place needs, and the browser gets the rest back.
+            </p>
+            <p>
+              Past 3.3 × 10²⁴, a batch of 500 doesn’t arrive all at once. Each prime is shown as
+              soon as it and every prime before it are proven, and the batch grows in place.
             </p>
           </>
         }
@@ -591,8 +626,8 @@ return EULER_MASCHERONI + Math.log(lnX) + Math.sqrt(x) * sum;`}
               50,849,234.9 and li(10¹²) ≈ 37,607,950,280.8, all to within 0.1.
             </p>
             <p>
-              Past 10³⁰⁰, li(x) is too big for a JavaScript number, so the site switches to the
-              asymptotic expansion{" "}
+              Past 10³⁰⁰, li(<em>x</em>) is too big for an ordinary JavaScript number, which stops
+              near 1.8 × 10³⁰⁸. So there the site uses the asymptotic expansion{" "}
               <math>
                 <mrow>
                   <mi>li</mi>
@@ -635,7 +670,7 @@ return EULER_MASCHERONI + Math.log(lnX) + Math.sqrt(x) * sum;`}
                   </msup>
                 </mfrac>
               </math>
-              , with <em>K</em> where its terms are smallest, and does the final multiplication by{" "}
+              , stopping at the <em>K</em> where its terms are smallest, and does the last multiplication by{" "}
               <em>x</em> in <code>BigInt</code>.
             </p>
           </>
@@ -782,6 +817,14 @@ for (size_t index = limb_count; index-- > 0;)
               where (2³² + 15)², the next prime’s square, falls), so the sieve uses the 64-bit version
               whenever it can and keeps the 128-bit one for the rest. Near 2⁶⁴, that alone made a
               batch on one thread about five times faster: from 2.6 seconds to under half a second.
+            </p>
+            <p>
+              Even BigInt has a ceiling, set by the browser. In Chrome a BigInt can have at most
+              2³⁰ bits, which is 323,228,496 digits. A jump or a check past that gets a message
+              saying so instead of a crash. Chrome throws a SyntaxError there, not the
+              RangeError you might expect, so the site catches any error. A number written as a
+              power is refused before it’s built: <code>10^400000000</code> is turned away at
+              once, with its digit count.
             </p>
             <p>
               GPU shaders only have 32-bit integers, which is one reason the limbs are 32 bits: the
@@ -937,6 +980,66 @@ for (size_t index = limb_count; index-- > 0;)
             </p>
           </>
         }
+        turtles={
+          <>
+            <p>
+              <strong>BPSW</strong> is two tests. The first is a strong probable-prime test to
+              base 2: one round of Miller–Rabin. The second is a strong Lucas test, which uses a
+              different kind of sequence. Its parameter <em>D</em> is chosen by Selfridge’s
+              method: the first of 5, −7, 9, −11, … for which (<em>D</em> / <em>n</em>) = −1.
+              The two tests fail in different ways. No number is known to fool both, but nobody
+              has proven that none does. So a pass only makes a number “probably prime”, and the
+              site never stops there.
+            </p>
+            <p>
+              To use a discriminant <em>D</em>, the prover needs whole numbers <em>t</em> and <em>v</em> with
+              4<em>N</em> = <em>t</em>² + |<em>D</em>|<em>v</em>². <strong>Cornacchia’s
+              algorithm</strong> finds them from a square root of <em>D</em> modulo <em>N</em>,
+              in about as many steps as Euclid’s algorithm. The curve then has <em>N</em> + 1 − <em>t</em> or <em>N</em> +
+              1 + <em>t</em> points (<em>D</em> = −3 and −4 allow a few more). Those are the
+              orders that get stripped.
+            </p>
+            <p>
+              Most discriminants are no use for a given <em>N</em>, and many can be ruled out
+              cheaply. <em>D</em> splits into prime discriminants: −4, 8 and −8, and ±<em>p</em> for
+              each odd prime <em>p</em> in it, with the sign that makes it one more than a
+              multiple of 4. If <em>N</em> is prime and <em>D</em> can work, every one of those
+              must be a square modulo <em>N</em>. So the prover checks each one once per <em>N</em>,
+              with a quick Jacobi symbol, and skips any <em>D</em> that contains a non-square.
+              For the rest, the square root of <em>D</em> is the product of its pieces’ roots,
+              which are worked out once per <em>N</em> and kept. That more than halved proof
+              times at 200 and 300 digits.
+            </p>
+            <p>
+              Each of those roots comes from the <strong>Tonelli–Shanks</strong> method. Write <em>N</em> −
+              1 as 2<sup><em>e</em></sup> × <em>m</em> with <em>m</em> odd. The method needs a
+              constant <em>c</em>, a power of a number that isn’t a square, and <em>c</em> is
+              the same for every root modulo the same <em>N</em>. It used to be worked out again
+              for each root, along with two more powers: three modular exponentiations per root.
+              Now <em>c</em> is worked out once per <em>N</em> and kept, and each root of <em>a</em> costs
+              one exponentiation, <em>w</em> = <em>a</em><sup>(<em>m</em> − 1)/2</sup>. Then <em>r</em> = <em>w</em>·<em>a</em> and <em>t</em> = <em>w</em>·<em>r</em> are
+              plain multiplications, and the method’s short loop finishes the job. <em>N</em> is
+              only probably prime at that point, so every root is squared to check it. Roots got
+              about 3 times faster (at 300 digits, from about 2.0 ms to 0.66 ms each, on one
+              thread), and whole proofs 1.2 to 2.1 times faster, the most at 500 digits. Every
+              certificate came out exactly as before.
+            </p>
+            <p>
+              Class polynomials are computed with fixed-point complex numbers. If a coefficient
+              doesn’t come out close enough to a whole number, the precision doubles and it
+              tries again. A wrong polynomial couldn’t produce a wrong proof: it would only give
+              a curve that fails its point check.
+            </p>
+            <p>
+              Each step looks at discriminants in order, keeps the four best options it finds,
+              and goes down into the one with the smallest <em>q</em>. If a step has looked at
+              2,048 discriminants without finishing, it hands back to the step above, which
+              tries its next option. If even the first step gets stuck, the limit doubles and
+              the search goes on. There’s no point where it gives up and calls the number
+              composite: an unproven number just stays pending.
+            </p>
+          </>
+        }
       >
         <p>
           Below about 3.3 × 10²⁴, a 25-digit number, a fast test called Miller–Rabin is known to give
@@ -990,6 +1093,53 @@ for (size_t index = limb_count; index-- > 0;)
               The check takes about 1 ms per batch near a million. For bigger primes it’s split
               between several background workers: about 3 ms a batch near 2⁶³ on a laptop. It
               shows separately under “checked”, and never counts toward the speed.
+            </p>
+          </>
+        }
+        turtles={
+          <>
+            <p>For each step, the checker confirms, modulo <em>N</em>, that:</p>
+            <ul>
+              <li>
+                <em>N</em> shares no factor with 6;
+              </li>
+              <li>
+                <em>a</em>, <em>b</em> and the point’s coordinates are in range;
+              </li>
+              <li>
+                the curve isn’t degenerate (4<em>a</em>³ + 27<em>b</em>² has an inverse);
+              </li>
+              <li>
+                the point is on the curve;
+              </li>
+              <li>
+                <em>q</em> &gt; (<em>N</em><sup>¼</sup> + 1)², worked out in whole numbers, so it
+                may refuse a <em>q</em> right at the edge but never accepts one that’s too
+                small;
+              </li>
+              <li>
+                <em>q</em> times the point is the curve’s identity point.
+              </li>
+            </ul>
+            <p>
+              Since <em>q</em> is prime, which the next step proves, the point’s order is
+              exactly <em>q</em>. Each step’s <em>N</em> must be the step before’s <em>q</em>,
+              and the chain must end on a number below 3.3 × 10²⁴ that the checker’s own
+              Miller–Rabin test proves prime.
+            </p>
+            <p>
+              Point arithmetic modulo a number that might be composite is a trap: a step can
+              hold modulo one factor and fail modulo another. So every addition checks that its
+              denominator has an inverse modulo <em>N</em>, and that two points aren’t equal
+              modulo some factors but not others. Either would mean <em>N</em> is composite, and
+              the step is refused. The checker shares nothing with the prover, not even the
+              arithmetic: it uses JavaScript’s BigInt, while the prover uses its own 32-bit
+              limbs in C.
+            </p>
+            <p>
+              Certificates are checked in plain background workers, not on the sieve’s threads,
+              a group at a time as primes come in. A prime goes into the cache of proven primes
+              only once its certificate has passed.
             </p>
           </>
         }
@@ -1133,25 +1283,63 @@ for (size_t index = limb_count; index-- > 0;)
         turtles={
           <>
             <p>
-              Stripping deeper pays twice. More orders turn out usable, so the prover tries fewer
-              curves, and each usable <em>q</em> tends to be smaller, so the chain is shorter. On
-              one 300-digit prime, stripping to 10⁷ instead of 10⁵ took the chain from 30 steps to
-              22. On the CPU, though, deeper stripping costs more than it saves. So the site hands it
-              to the GPU, through <strong>WebGPU</strong>: a shader, written in WGSL, gives each GPU
-              thread one prime and runs it along an order one 32-bit limb at a time, using Montgomery
-              reduction so it never needs a division. On a laptop’s Apple M4 GPU, that’s about
-              50 billion limb steps a second.
+              Stripping deeper pays twice. More orders turn out usable, so the prover tries
+              fewer curves. And each usable <em>q</em> tends to be smaller, so the chain is
+              shorter. On one 300-digit prime, stripping to 10⁷ instead of 10⁵ took the chain
+              from 30 steps to 22. On the CPU, though, deeper stripping costs more than it
+              saves, so the site hands it to the GPU.
             </p>
             <p>
-              The GPU runs in a worker of its own, and the CPU never sits waiting for it if it can
-              help it: each thread runs two provers, so while one waits for its orders to come back,
-              the other works. Nothing the GPU says is trusted. Every factor it reports is checked
-              with one division on the CPU, and one order in 64 is also divided by every prime up to
-              10,000 on the CPU, to catch a factor it missed. If either check fails, the GPU reports
-              an error, or an answer doesn’t come back within 5 seconds, it’s switched off until the
-              page reloads, and the CPU carries on.
-              Even a wrong answer could only slow a proof down: the certificate is still checked
-              step by step, as above.
+              The GPU’s part is a shader written in WGSL, WebGPU’s language. Each GPU thread
+              takes one small prime <em>p</em> and runs it along an order, one 32-bit limb at a
+              time from the least significant, keeping a running remainder <em>t</em>. GPUs
+              divide slowly, so it never divides. Each step works out (<em>t</em> + limb) ÷ 2³²
+              modulo <em>p</em>, which Montgomery’s trick does with multiplications alone: add
+              the multiple of <em>p</em> that makes the low 32 bits zero, then drop them. After
+              all <em>L</em> limbs, <em>t</em> is the order ÷ 2<sup>32<em>L</em></sup> modulo <em>p</em>,
+              which is zero exactly when <em>p</em> divides the order. The one constant it
+              needs, −1/<em>p</em> modulo 2³², the shader works out itself by Newton’s method.
+              WGSL has no 64-bit integers, so each 32 × 32-bit product is put together from
+              16-bit halves.
+            </p>
+            <p>
+              On a laptop’s Apple M4 GPU, that runs at about 55 billion limb steps a second, at
+              300 digits. A first version used the GPU’s remainder operator and managed about 5
+              billion; one using floating-point reciprocals reached about 44 billion. Primes go
+              out in chunks timed to take about 30 ms each, well clear of browsers’ limits on
+              long GPU work.
+            </p>
+            <p>
+              The GPU runs in a worker of its own, and the CPU never sits waiting for it if it
+              can help it: each thread runs two provers, so while one waits for its orders to
+              come back, the other works. At first the GPU ran on the prime worker’s own thread,
+              which was busy proving, so its answers sat there until a pause. In its own worker
+              they came back about three times sooner, and the list near 10¹⁰⁰ went from 1.02
+              times as fast as the CPU alone to 1.36 times.
+            </p>
+            <p>
+              Nothing the GPU says is trusted. Every factor it reports is checked with one
+              division on the CPU, and one order in 64 is also divided by every prime up to
+              10,000 on the CPU, to catch a factor it missed. If either check fails, or the GPU
+              reports an error, it’s switched off until the page reloads, and the CPU carries
+              on. Even a wrong answer could only slow a proof down: the certificate is still
+              checked step by step.
+            </p>
+            <p>
+              Every call to the GPU also has a deadline: {GPU_CALL_TIMEOUT_MS / 1000} seconds.
+              The longest calls measured take about 70 ms on the M4, and about 15 times that on
+              a software GPU, so the deadline is only reached when something is wrong. In
+              Firefox, proofs were seen to freeze with the GPU on: the answers never came back,
+              and nothing reported an error. Now a call that misses the deadline counts as an
+              error like any other. The GPU is switched off, its orders are stripped on the CPU,
+              and the proof carries on with nothing lost.
+            </p>
+            <p>
+              The GPU could take on another part of a proof: the square roots modulo <em>N</em> that
+              finding curves needs. That was built as an experiment and measured. After the
+              faster square roots on the CPU, it made a single 300-digit proof only about 1.2
+              times faster and the list near 10³⁰⁰ about 1.06 times, and it slowed both down for
+              smaller numbers. Not worth the extra code, so the site doesn’t do it.
             </p>
           </>
         }
@@ -1189,6 +1377,25 @@ for (size_t index = limb_count; index-- > 0;)
               A shortened prime is read out as it’s shown, plus how many digits it has, and its
               popup has every digit. Primes that fit are left exactly as they are. The frontier
               and records under the counter work the same way.
+            </p>
+          </>
+        }
+        turtles={
+          <>
+            <p>
+              Very long numbers break things you’d expect to just work. The browser’s own number
+              formatting, <code>Intl.NumberFormat</code>, gives up on long BigInts: in Chromium
+              it throws “Internal error. Icu error.” from 999,001 digits. So the site groups
+              digits with its own code, which gives the same result at any size. The popup had a
+              problem of its own. It was drawn as one element per group of digits, and a
+              million-digit number took nearly three minutes to open. It’s now built as a single
+              string, with a possible line break after each comma, and opens in about 2.5
+              seconds.
+            </p>
+            <p>
+              On a wide screen the position label sits beside the prime. If both don’t fit, the
+              label gets whatever the whole prime leaves, but at least 40% of the row if it
+              needs it, and both are shortened in the middle.
             </p>
           </>
         }
@@ -1241,6 +1448,24 @@ for (size_t index = limb_count; index-- > 0;)
               from an earlier proof wasn’t found just now, so it doesn’t count either. Below one
               prime a second, the counter shows how long each prime takes, like “42 s per
               prime”, since a rate there would just read 0.
+            </p>
+          </>
+        }
+        turtles={
+          <>
+            <p>
+              Far out, primes arrive one or a few at a time as each is proven, and every piece
+              counts as an entry in the counter’s window. That’s why the window needs at least 3
+              seconds of work: with a shorter one, the counter near 10¹⁰⁰ jumped between 2 and
+              33 primes a second.
+            </p>
+            <p>
+              The counter also drives the heat. The CPU drawing starts to warm at 10 million
+              primes a second and is fully hot at 100,000, on a log scale. From there the
+              meltdown takes over, also on a log scale, until one prime every 10 minutes. Once
+              primes take a minute each, Stop becomes “Give up”. All of it follows the counter,
+              which keeps its last value when the worker rests, so stopping doesn’t cool
+              anything down.
             </p>
           </>
         }
