@@ -10,7 +10,7 @@ const LEVEL_NAMES = ["The basics", "A bit deeper", "Under the hood", "Turtles al
 /** Every section and its deepest level, as built. */
 const SECTION_DEPTHS: Record<string, number> = {
   "what-is-a-prime-number": 3,
-  "sieve-of-eratosthenes": 2,
+  "sieve-of-eratosthenes": 3,
   "segmented-sieve": 4,
   "constant-memory-infinite-scroll": 3,
   "how-many-primes-below-x": 4,
@@ -155,7 +155,7 @@ test.describe("/how-it-works in layered depth", () => {
     // a toggle opens with the keyboard
     await toggle(page, "sieve-of-eratosthenes", 2).focus();
     await page.keyboard.press("Enter");
-    expect((await openLevels(page))["sieve-of-eratosthenes"]).toEqual([false]);
+    expect((await openLevels(page))["sieve-of-eratosthenes"]).toEqual([false, true]); // closed (what’s inside keeps its own state)
     // every toggle and choice on screen is at least 44 px tall
     const heights = await page.locator("summary, #depth-switch label").evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().height).filter((height) => height > 0),
