@@ -48,11 +48,11 @@ test.describe("GPU stripping, on a software GPU", () => {
     expect(errors).toEqual([]);
   });
 
-  test("/is-prime: a 140-digit proof is stripped on the GPU and its certificate checks", async ({ page }) => {
+  test("/is-prime: a 165-digit proof is stripped on the GPU and its certificate checks", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = collectErrors(page);
     const states = await watchStripping(page);
-    const prime = nextPrimeAfter(10n ** 139n);
+    const prime = nextPrimeAfter(10n ** 164n);
     await page.goto(`/is-prime?n=${prime}`);
     await page.getByRole("button", { name: "Prove it" }).click();
     await expect(page.getByTestId("prime-check-headline")).toContainText("is prime.", { timeout: 90_000 });
@@ -61,10 +61,10 @@ test.describe("GPU stripping, on a software GPU", () => {
     expect(errors).toEqual([]);
   });
 
-  test("/is-prime: a lone proof below 135 digits stays on the CPU", async ({ page }) => {
+  test("/is-prime: a lone proof below 160 digits stays on the CPU", async ({ page }) => {
     const errors = collectErrors(page);
     const states = await watchStripping(page);
-    const prime = nextPrimeAfter(10n ** 99n);
+    const prime = nextPrimeAfter(10n ** 149n); // 150 digits: used the GPU before the line moved
     await page.goto(`/is-prime?n=${prime}`);
     await page.getByRole("button", { name: "Prove it" }).click();
     await expect(page.getByTestId("prime-check-headline")).toContainText("is prime.", { timeout: 60_000 });
@@ -73,17 +73,17 @@ test.describe("GPU stripping, on a software GPU", () => {
     expect(errors).toEqual([]);
   });
 
-  test("/random-prime: a 140-digit prime is stripped on the GPU and its certificate checks", async ({ page }) => {
+  test("/random-prime: a 165-digit prime is stripped on the GPU and its certificate checks", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = collectErrors(page);
     const states = await watchStripping(page);
     await page.goto("/random-prime");
     const root = page.getByTestId("random-prime");
-    await root.getByRole("textbox", { name: "Digits" }).fill("140");
+    await root.getByRole("textbox", { name: "Digits" }).fill("165");
     await root.getByRole("button", { name: "Find a random prime" }).click();
     await expect(root.getByTestId("random-prime-result")).toBeVisible({ timeout: 90_000 });
     const prime = BigInt((await root.getByTestId("random-prime-value").innerText()).replace(/\D/g, ""));
-    expect(prime.toString()).toHaveLength(140);
+    expect(prime.toString()).toHaveLength(165);
     await expectDownloadedCertificateProves(page, prime);
     expectStrippedOnTheGpu(await states());
     expect(errors).toEqual([]);
@@ -124,9 +124,9 @@ test.describe("GPU stripping, on a software GPU", () => {
     expect(errors).toEqual([]);
   });
 
-  test("switched off, a 140-digit proof on /is-prime stays on the CPU", async ({ page }) => {
+  test("switched off, a 165-digit proof on /is-prime stays on the CPU", async ({ page }) => {
     const states = await watchStripping(page, "off");
-    const prime = nextPrimeAfter(10n ** 139n);
+    const prime = nextPrimeAfter(10n ** 164n);
     await page.goto(`/is-prime?n=${prime}`);
     await page.getByRole("button", { name: "Prove it" }).click();
     await expect(page.getByTestId("prime-check-headline")).toContainText("is prime.", { timeout: 60_000 });
@@ -146,7 +146,7 @@ test.describe("GPU stripping in Firefox, where the switch starts off", () => {
     await expect(page.getByTestId("gpu-row-text")).toHaveText("off, CPU only");
     expect(await page.evaluate(() => localStorage.getItem("everyPrimeNumber.gpu"))).toBeNull(); // the default, not a stored choice
 
-    const prime = nextPrimeAfter(10n ** 139n);
+    const prime = nextPrimeAfter(10n ** 164n);
     await page.goto(`/is-prime?n=${prime}`);
     await page.getByRole("button", { name: "Prove it" }).click();
     await expect(page.getByTestId("prime-check-headline")).toContainText("is prime.", { timeout: 60_000 });

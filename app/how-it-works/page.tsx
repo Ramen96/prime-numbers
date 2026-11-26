@@ -78,6 +78,21 @@ export default function HowItWorksPage() {
           <>
             <h3 id="why-check-up-to-square-root">Why you only need to check divisors up to √n</h3>
             <p>
+              To test whether a number <em>n</em> is prime, you can try dividing it by smaller numbers.
+              You only need to go up to its square root, √<em>n</em>. If <em>n</em> isn’t prime, it
+              splits into two factors, and they can’t both be bigger than √<em>n</em>, so the smaller
+              one is at most √<em>n</em>. To test 1,000,003, divisors up to 1,000 are enough. Only prime
+              divisors need trying, since any other divisor is a product of smaller primes that would
+              have been found first.
+            </p>
+            <p>
+              <Link href="/what-is-a-prime-number">For a gentler introduction, see What is a prime number? →</Link>
+            </p>
+          </>
+        }
+        underTheHood={
+          <>
+            <p>
               The obvious way to test whether <code>n</code> is prime is to try dividing it by every
               number below it. You can stop much sooner. If <code>n</code> isn’t prime, it splits into
               two factors, and they can’t both be bigger than √n:
@@ -113,10 +128,6 @@ export default function HowItWorksPage() {
                 <mi>n</mi>
               </msqrt>
             </math>
-          </>
-        }
-        underTheHood={
-          <>
             <p>
               So if nothing up to √n divides <code>n</code>, nothing above it will either: its partner
               factor would have been found already. To test 1,000,003 you only need to try divisors up
@@ -127,13 +138,9 @@ export default function HowItWorksPage() {
         }
       >
         <p>
-          A prime is a whole number greater than 1 that can only be divided evenly by 1 and itself.
-          2, 3, 5, 7, 11 and 13 are prime. 12 is not, because 12 = 3 × 4. Every whole number above 1
-          is either prime or a product of primes, which is why primes are often called the atoms of
-          arithmetic.
-        </p>
-        <p>
-          <Link href="/what-is-a-prime-number">For a gentler introduction, see What is a prime number? →</Link>
+          A prime number is a whole number greater than 1 whose only divisors are 1 and itself. 7 is
+          prime: no other whole number divides it evenly. 12 is not, because 12 = 3 × 4. Every whole
+          number above 1 is either prime or a product of primes, and there are infinitely many primes.
         </p>
       </DepthSection>
 
@@ -143,26 +150,26 @@ export default function HowItWorksPage() {
         deeper={
           <>
             <p>
-              The catch is memory: you need one slot for every number up to the limit. Sieving to a
-              trillion that way would take a trillion slots.
+              Two details make the sieve fast. Crossing out for a prime <em>p</em> can start at
+              <em>p</em>², because every smaller multiple of <em>p</em> has a smaller prime factor and
+              is already crossed out. And the work can stop once <em>p</em>² is past the limit: whatever
+              is left by then is prime. The sieve never divides anything. It only steps through the list
+              in jumps of <em>p</em>.
+            </p>
+            <p>
+              The catch is memory: the sieve needs a place for every number up to the limit. Sieving up
+              to a trillion that way would need a trillion places.
             </p>
           </>
         }
       >
         <p>
-          Testing numbers one at a time repeats a lot of work. The sieve of Eratosthenes, over two
-          thousand years old, finds all the primes up to a limit at once, and it never divides
-          anything:
+          The sieve of Eratosthenes finds every prime up to a limit without testing numbers one at a
+          time. List the numbers from 2 to the limit. The first number, 2, is prime, so cross out all
+          its multiples. The next number not crossed out is the next prime: cross out its multiples
+          too, and repeat. The numbers left at the end are the primes. The method is more than two
+          thousand years old.
         </p>
-        <ol>
-          <li>Write down every number from 2 up to the limit.</li>
-          <li>Take the first number not yet crossed off. It’s prime.</li>
-          <li>
-            Cross off all its multiples, starting from its square. Smaller multiples were already
-            crossed off by smaller primes.
-          </li>
-          <li>Repeat until the next prime squared is past the limit. Everything left is prime.</li>
-        </ol>
         <p>Try it: step through the sieve up to 120.</p>
         <SieveDemo />
       </DepthSection>
@@ -172,6 +179,13 @@ export default function HowItWorksPage() {
         title={titleOf("segmented-sieve")}
         deeper={
           <>
+            <p>
+              Each segment needs its base primes: every prime up to the square root of the segment’s
+              largest number, since those are the only ones that can divide anything in it. They are
+              few: the primes below 1,000,000 cover every number up to a trillion. For each base prime,
+              the sieve jumps straight to its first multiple inside the segment and crosses out every
+              multiple from there. Whatever survives is prime.
+            </p>
             <p>A small worked example: the primes from 100 to 119.</p>
             <ul>
               <li>√119 is just under 11, so the base primes are 2, 3, 5 and 7.</li>
@@ -185,11 +199,11 @@ export default function HowItWorksPage() {
               </li>
             </ul>
             <p>
-              A batch on the site is always 500 primes, not a fixed range of numbers. Primes thin out
-              as numbers grow, so each batch covers a wider stretch of numbers, and every segment has
-              more base primes to cross off with. On a recent laptop, sieving on 9 threads, a batch
-              near a million takes about 0.1 ms; near a trillion, 0.3 ms; near 2⁵³, about 1.5 ms; near
-              2⁶³, about 2 ms; past 2⁶⁴, about 6 ms. That’s the slowdown the counter shows.
+              On the site, a segment covers 65,536 numbers, and the list asks for primes in batches of
+              500. Primes thin out as numbers grow, so a batch covers a wider stretch further out, and
+              each segment has more base primes to cross out with. Sieving on 9 threads of a recent
+              laptop, a batch near a million takes about 0.1 ms, near a trillion 0.3 ms, near 2⁵³ about
+              1.5 ms, near 2⁶³ about 2 ms, and near 10²⁴ about 6 ms.
             </p>
           </>
         }
@@ -248,7 +262,9 @@ function sieveSegment(low, high, basePrimes, isComposite) {
               which gets slower and takes more memory as <em>x</em> grows. So past a point, it stops
               doing that. It sieves with only a small set of base primes, which crosses off most
               composites, and proves each number that survives with a Miller–Rabin test: the same
-              deterministic test as the check above, written again in C. Proving a prime costs about
+              deterministic test the site uses to check every prime before it’s shown (see{" "}
+              <a href="#independent-checks">how the site checks its own answers</a>), written again
+              in C. Proving a prime costs about
               the same however large the sieve was, so this soon wins by a long way: near 2⁶³ on a laptop, about
               2 ms a batch instead of 39 ms, and 4 MB of base primes instead of 150 MB.
             </p>
@@ -282,21 +298,11 @@ function sieveSegment(low, high, basePrimes, isComposite) {
         }
       >
         <p>
-          The segmented sieve fixes that by sieving one fixed-size window, a segment, at a time.
-          To find the primes in a range <code>[low, high)</code>:
+          A sieve needs a place in memory for every number it checks, so it can’t take on an endless
+          list in one go. The segmented sieve works on one fixed-size stretch of numbers at a time,
+          called a segment. When a segment is done, the same memory is reused for the next one. That
+          lets the site sieve much further than it could ever hold in memory at once.
         </p>
-        <ol>
-          <li>
-            Find the <strong>base primes</strong>: every prime up to √high. By the √n rule, these
-            are the only divisors that matter for anything in the range. They are few: the primes
-            below 1,000,000 are enough for every number up to a trillion.
-          </li>
-          <li>
-            For each base prime, jump straight to its first multiple inside the segment and cross
-            off every multiple from there to the end.
-          </li>
-          <li>Whatever survives is prime.</li>
-        </ol>
         <p>Try it: slide a 20-number window along, starting at 100.</p>
         <SegmentDemo />
       </DepthSection>
@@ -307,6 +313,23 @@ function sieveSegment(low, high, basePrimes, isComposite) {
         deeper={
           <>
             <p>
+              The 1,500 primes are three batches of 500. Scroll down until the bottom of the screen is
+              60% of the way through the last batch, and the worker is asked for the next 500. They’re
+              added at the end, and the first batch is dropped. Scrolling up works the same way in
+              reverse, and stops at 2. When rows are added or dropped above you, the list moves its
+              scroll position by exactly the same amount, so the primes on screen don’t jump.
+            </p>
+            <p>
+              Three batches, not two, keep the screen in the middle batch after every change, far from
+              both points where a new batch is fetched. With two, scrolling back and forth near an edge
+              would keep fetching and dropping the same batches. Only the rows near the screen are
+              actually drawn, so the page stays light however long the list is.
+            </p>
+          </>
+        }
+        underTheHood={
+          <>
+            <p>
               Scrolling back up recomputes primes the page has already seen, on purpose. Storing them
               all would make memory grow forever. Recomputing keeps memory flat and only costs CPU,
               which is the whole point of the site anyway. The one exception is past 3.3 × 10²⁴, where
@@ -315,10 +338,6 @@ function sieveSegment(low, high, basePrimes, isComposite) {
               first, so scrolling back doesn’t prove them all again. Only the rows near the screen are
               actually drawn, so the number of elements on the page stays small too.
             </p>
-          </>
-        }
-        underTheHood={
-          <>
             <p>
               The worker only computes when the buffer asks for more, so it never races ahead into
               numbers nobody has scrolled to. When it is working, it runs flat out in background
@@ -328,26 +347,11 @@ function sieveSegment(low, high, basePrimes, isComposite) {
         }
       >
         <p>
-          You can scroll forever, but the page never holds more than 1,500 primes. They live in a
-          <strong> rolling buffer</strong> of three batches of 500:
+          The list never ends, but the page holds at most 1,500 primes at a time: the 500 around the
+          screen and about 500 on each side. As you scroll forward, it computes the next primes and
+          drops the oldest. Scrolling back usually means computing earlier primes again rather than
+          storing them. Either way, the memory it uses stays the same however far you go.
         </p>
-        <ul>
-          <li>
-            Scroll down until the bottom of the screen is 60% of the way through the last batch,
-            and the worker is asked for the next 500 primes. When they arrive, they’re added at the
-            end and the first batch is dropped.
-          </li>
-          <li>
-            Scroll up until the top of the screen is 60% of the way back through the first batch,
-            and the 500 primes before it are requested. They’re added at the start and the last
-            batch is dropped. At 2 it stops: there’s nothing before it.
-          </li>
-          <li>
-            When a batch is dropped from the top or added above you, every row below it moves. The
-            list moves its scroll position by exactly the same amount, so the primes on screen
-            don’t jump.
-          </li>
-        </ul>
       </DepthSection>
 
       <DepthSection
@@ -356,9 +360,45 @@ function sieveSegment(low, high, basePrimes, isComposite) {
         deeper={
           <>
             <p>
-              The idea behind it: near a number <code>t</code>, roughly one number in every{" "}
-              <code>ln t</code> is prime. Add up those chances from 0 to <code>x</code> and you get
-              the expected count. It’s remarkably close. At a trillion:
+              Mathematicians write π(<em>x</em>) for the number of primes up to <em>x</em>. It has
+              nothing to do with 3.14159…. π(10) = 4, counting 2, 3, 5 and 7. There’s no simple formula
+              for π(<em>x</em>), but the logarithmic integral comes very close:
+            </p>
+            <math display="block">
+              <mrow>
+                <mi>π</mi>
+                <mo>(</mo>
+                <mi>x</mi>
+                <mo>)</mo>
+              </mrow>
+              <mo>≈</mo>
+              <mrow>
+                <mi>li</mi>
+                <mo>(</mo>
+                <mi>x</mi>
+                <mo>)</mo>
+              </mrow>
+              <mo>=</mo>
+              <msubsup>
+                <mo>∫</mo>
+                <mn>0</mn>
+                <mi>x</mi>
+              </msubsup>
+              <mfrac>
+                <mrow>
+                  <mi>d</mi>
+                  <mi>t</mi>
+                </mrow>
+                <mrow>
+                  <mi>ln</mi>
+                  <mspace width="0.17em" />
+                  <mi>t</mi>
+                </mrow>
+              </mfrac>
+            </math>
+            <p>
+              It adds up the chance of each number being prime, about 1 in ln <em>t</em> near a number
+              <em>t</em>. At a trillion:
             </p>
             <ScrollableTable label="Counting primes up to 10¹²">
               <table>
@@ -389,30 +429,20 @@ function sieveSegment(low, high, basePrimes, isComposite) {
               </table>
             </ScrollableTable>
             <p>
-              The simpler <code>x / ln x</code> is what you often see quoted, but it’s about 37,000
-              times further off here.
+              The simpler <em>x</em> / ln <em>x</em>, often quoted, is about 37,000 times further off
+              here.
             </p>
             <p>
               <Link href="/?jump=1000000000000">See it live: jump to a trillion →</Link>
             </p>
             <h3 id="estimated-positions">How the site estimates a prime’s position after a jump</h3>
             <p>
-              Next to each prime the list shows its position: 2 is #1, 3 is #2, and so on. Scrolling
-              from the start, that’s just counting. But when you jump to, say, a trillion, the site
-              has no idea how many primes it skipped. Counting them exactly would mean finding all
-              37.6 billion of them.
-            </p>
-            <p>
-              So it estimates, once. The first prime the jump finds (the anchor) gets{" "}
-              <code>li(anchor)</code>, rounded. Every other row counts exactly up or down from the
-              anchor, so neighbouring labels always differ by exactly 1. The estimate is shown with
-              a “≈”, and a banner above the list says so. Jumping to a trillion lands on
-              1,000,000,000,039, labelled ≈ #37,607,950,282. That’s about 38,000 too high: roughly
-              0.0001% off.
-            </p>
-            <p>
-              Scroll all the way back down to 2 and the buffer finally knows exactly where it is: the
-              “≈” and the banner disappear and every label becomes exact.
+              After a jump to, say, a trillion, the site doesn’t know how many primes it skipped:
+              counting them would mean finding all 37.6 billion. So it estimates once. The first prime
+              the jump finds gets li of that prime, rounded, and every other row counts exactly up or
+              down from it. Jumping to a trillion lands on 1,000,000,000,039, labelled ≈
+              #37,607,950,282: about 38,000 too high, or roughly 0.0001%. Scroll all the way back to 2,
+              and every label becomes exact again.
             </p>
             <p>
               <Link href="/?jump=1000000000">Try it: jump to a billion and look for the “≈” →</Link>
@@ -604,43 +634,12 @@ return EULER_MASCHERONI + Math.log(lnX) + Math.sqrt(x) * sum;`}
         }
       >
         <p>
-          Mathematicians write <strong>π(x)</strong> (nothing to do with 3.14159…) for the number
-          of primes up to <code>x</code>. π(10) = 4, because of 2, 3, 5 and 7. There’s no neat
-          formula for π(x), but there is a famously good approximation, the{" "}
-          <strong>logarithmic integral</strong>:
+          Primes get rarer as numbers grow. Below 100, one number in four is prime. Near a trillion,
+          about one in 28 is. A formula called the logarithmic integral, li(<em>x</em>), estimates how many
+          primes there are up to any number <em>x</em>, and it is very accurate. The site relies on it after
+          a jump: it can’t count every prime it skipped, so positions there are estimates, marked with
+          “≈”.
         </p>
-        <math display="block">
-          <mrow>
-            <mi>π</mi>
-            <mo>(</mo>
-            <mi>x</mi>
-            <mo>)</mo>
-          </mrow>
-          <mo>≈</mo>
-          <mrow>
-            <mi>li</mi>
-            <mo>(</mo>
-            <mi>x</mi>
-            <mo>)</mo>
-          </mrow>
-          <mo>=</mo>
-          <msubsup>
-            <mo>∫</mo>
-            <mn>0</mn>
-            <mi>x</mi>
-          </msubsup>
-          <mfrac>
-            <mrow>
-              <mi>d</mi>
-              <mi>t</mi>
-            </mrow>
-            <mrow>
-              <mi>ln</mi>
-              <mspace width="0.17em" />
-              <mi>t</mi>
-            </mrow>
-          </mfrac>
-        </math>
       </DepthSection>
 
       <DepthSection
@@ -649,16 +648,16 @@ return EULER_MASCHERONI + Math.log(lnX) + Math.sqrt(x) * sum;`}
         deeper={
           <>
             <p>
-              Past 2⁶⁴, even C’s largest built-in integers run out, so the sieve builds its own big
-              numbers out of 32-bit pieces. That gets{" "}
-              <a href="#numbers-bigger-than-64-bits">its own section below</a>.
+              Past 9,007,199,254,740,991, JavaScript numbers round: <code>2**53 + 1</code> comes out as
+              9,007,199,254,740,992. A prime finder that rounded would show wrong primes, so the page
+              never uses ordinary numbers for primes. Every prime goes from the C code to the screen as
+              a <code>BigInt</code>, which in Chrome can hold about 323 million digits.
             </p>
             <h3 id="numbers-bigger-than-64-bits">How to work with numbers bigger than 64 bits: 32-bit limbs</h3>
             <p>
-              Inside the sieve, a window that stays below 2⁶⁴ works with plain 64-bit integers
-              (<code>uint64_t</code> in C), the fast path. A window that reaches 2⁶⁴ works with
-              numbers made of 32-bit <strong>limbs</strong>: an array of them, least significant
-              first, plus a count of how many there are:
+              Below 2⁶⁴, about 18 quintillion, the C code uses plain 64-bit whole numbers, the fast
+              path. From 2⁶⁴ on, a number is an array of 32-bit limbs, least significant first, plus a
+              count of how many there are:
             </p>
             <math display="block">
               <mi>x</mi>
@@ -691,6 +690,14 @@ return EULER_MASCHERONI + Math.log(lnX) + Math.sqrt(x) * sum;`}
               <mo>⋯</mo>
             </math>
             <p>
+              The first prime past 2⁶⁴, 18,446,744,073,709,551,629, is three limbs, 13, 0 and 1, because
+              it equals 13 + 0 · 2³² + 1 · 2⁶⁴.
+            </p>
+          </>
+        }
+        underTheHood={
+          <>
+            <p>
               There’s no fixed maximum: a number gets as many limbs as it needs. The first prime past
               2⁶⁴, 18,446,744,073,709,551,629, is three limbs: 13, 0 and 1, because it equals 13 + 0 ·
               2³² + 1 · 2⁶⁴. The sieve needs only a few operations on these: compare, add or subtract a
@@ -699,10 +706,6 @@ return EULER_MASCHERONI + Math.log(lnX) + Math.sqrt(x) * sum;`}
               real work, <strong>big mod small</strong>. The tests run the big-number code below 2⁶⁴
               too, where it has to find exactly the same primes as the fast path.
             </p>
-          </>
-        }
-        underTheHood={
-          <>
             <h3 id="big-mod-small">Where a base prime lands: big mod small</h3>
             <p>
               To cross off the multiples of a base prime <em>p</em> in a window starting at{" "}
@@ -782,26 +785,12 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          JavaScript numbers are 64-bit floating point. They store whole numbers exactly only up
-          to
-        </p>
-        <math display="block">
-          <msup>
-            <mn>2</mn>
-            <mn>53</mn>
-          </msup>
-          <mo>−</mo>
-          <mn>1</mn>
-          <mo>=</mo>
-          <mn>9,007,199,254,740,991</mn>
-        </math>
-        <p>
-          That’s <code>Number.MAX_SAFE_INTEGER</code>. Past it, numbers start rounding:{" "}
-          <code>2**53 + 1</code> comes out as 9,007,199,254,740,992. A prime finder that silently
-          rounds would show wrong primes, which is worse than showing none. So the site never
-          uses ordinary numbers for the primes the worker finds: from the C sieve to the page,
-          each one is a JavaScript <code>BigInt</code>, exact at any size the browser can hold
-          (in Chrome, about 323 million digits).
+          JavaScript, the language this page runs in, stores ordinary numbers exactly only up to
+          9,007,199,254,740,991, about 9 quadrillion. Past that, it starts rounding, and a list of
+          primes can’t allow that. So the page keeps every prime as a <code>BigInt</code>, a type of JavaScript
+          number that stays exact at any size the browser can hold. The C code that finds the primes
+          builds its large numbers out of 32-bit pieces, called limbs, using as many as each number
+          needs.
         </p>
       </DepthSection>
 
@@ -811,22 +800,22 @@ for (size_t index = limb_count; index-- > 0;)
         deeper={
           <>
             <p>
-              First, a fast filter: the <strong>Baillie–PSW</strong> test, one Miller–Rabin round with
-              base 2 and a strong Lucas test. No composite is known that passes both, but nobody has
-              proven that none exists, so a pass only makes a number a <em>probable</em> prime. A
-              fail is a proof, though, and most composites fail at once. Each one thrown out is
-              checked again on the TypeScript side, with its factor, its witness, or the Lucas test
-              run again in <code>BigInt</code>.
+              Miller–Rabin checks, for a few chosen bases, a property that every prime has. With the
+              first 13 primes as bases, a published computation shows it never calls a composite prime
+              below 3,317,044,064,679,887,385,961,981. That number is itself composite and passes all
+              13, which is why the line is there.
             </p>
             <p>
-              This is where the machine really starts losing. Measured natively on a laptop, on one
-              thread, a proof takes about 0.06 seconds at 100 digits, 0.8 seconds at 200 and 6
-              seconds at 300. Each thread proves a different prime at once, and each prime appears as
-              soon as it and every prime before it are proven and checked. Meanwhile the row at that
-              end of the list says “proving primality…”, with how long the prime has taken and how far
-              down its chain has got. Stop pauses a proof instead of throwing it away: scroll on, or jump back, and it
-              carries on where it was. Once primes take a minute or more each, the button says “Give
-              up” instead. It does the same thing.
+              Past it, each number the sieve can’t rule out goes through two stages. First, a fast
+              filter: the Baillie–PSW test (BPSW). Most composites fail it at once, and a fail is a
+              proof. A pass only makes a number a probable prime: no composite is known to pass, but
+              nobody has proven that none does. Then the proof itself, with ECPP, which produces the
+              certificate.
+            </p>
+            <p>
+              On a laptop, on one thread, a proof takes about 0.06 seconds at 100 digits, 0.8 seconds at
+              200 and 6 seconds at 300. While a prime is being proven, the row at that end of the list
+              says “proving primality…”, with how long it has taken so far.
             </p>
             <p>
               <Link href="/random-prime">Want to see one? Get a random prime, with its certificate →</Link>
@@ -838,6 +827,16 @@ for (size_t index = limb_count; index-- > 0;)
         }
         underTheHood={
           <>
+            <p>
+              This is where the machine really starts losing. Measured natively on a laptop, on one
+              thread, a proof takes about 0.06 seconds at 100 digits, 0.8 seconds at 200 and 6
+              seconds at 300. Each thread proves a different prime at once, and each prime appears as
+              soon as it and every prime before it are proven and checked. Meanwhile the row at that
+              end of the list says “proving primality…”, with how long the prime has taken and how far
+              down its chain has got. Stop pauses a proof instead of throwing it away: scroll on, or jump back, and it
+              carries on where it was. Once primes take a minute or more each, the button says “Give
+              up” instead. It does the same thing.
+            </p>
             <p>
               Then a real proof, with <strong>elliptic curve primality proving</strong> (ECPP, after
               Atkin and Morain). Take a curve <em>y</em>² = <em>x</em>³ + <em>ax</em> + <em>b</em>{" "}
@@ -932,10 +931,12 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          Miller–Rabin with the first 13 primes as bases is a proof only below
-          3,317,044,064,679,887,385,961,981, and for a good reason: that number is composite, and
-          it passes all 13. Past it, every number the partial sieve can’t cross off goes through
-          two more stages before it can join the list.
+          Below about 3.3 × 10²⁴, a 25-digit number, a fast test called Miller–Rabin is known to give
+          the right answer every time. Past that point it can be fooled, so each prime needs a proof.
+          The site uses elliptic curve primality proving (ECPP). It turns the question “is this number
+          prime?” into the same question about a smaller number, again and again, until the number is
+          small enough for the fast test. The steps form a certificate: slow to find, but quick for
+          anyone to check. Finding it is why the list slows to a crawl out there.
         </p>
       </DepthSection>
 
@@ -944,6 +945,39 @@ for (size_t index = limb_count; index-- > 0;)
         title={titleOf("independent-checks")}
         deeper={
           <>
+            <p>
+              Below 3.3 × 10²⁴, the checker runs its own Miller–Rabin test on every prime, written in
+              TypeScript, with as many of the 13 bases as the number’s size needs. Above it, it checks
+              each prime’s certificate step by step. Numbers the C code throws out are checked too. Each
+              comes with evidence the checker can confirm: a small factor, a “witness” base, or a test
+              it can run again. So a prime thrown out by mistake would stop the list, instead of quietly
+              going missing.
+            </p>
+            <p>
+              How sure is that? Every prime shown has a proof that was checked independently. Below 3.3
+              × 10²⁴, that rests on a published computation of how far 13 bases are enough. Software
+              can’t rule out a hardware fault, or the same mistake made twice, but the prover and the
+              checker would have to make it in two languages with no code in common.
+            </p>
+          </>
+        }
+        underTheHood={
+          <>
+            <p>
+              Before a batch is shown, every prime in it is checked again by a completely separate
+              method: a Miller–Rabin test, written in TypeScript and sharing no code with the C sieve.
+              With the first 13 primes as its test bases, it’s proven never to call a composite prime
+              below about 3.3 × 10²⁴; past that, each prime’s{" "}
+              <a href="#proving-huge-primes">certificate</a> is checked instead. If the two ever disagreed, the
+              site would stop with an error rather than show the disputed number. Once it sieves
+              partially, the C side runs its own Miller–Rabin test too (see{" "}
+              <a href="#segmented-sieve">the segmented sieve</a>), and every number it
+              throws out comes with evidence: a small factor, or a “witness” base. The TypeScript side
+              checks that evidence again, with one division or one modular exponentiation, so a prime
+              thrown out by mistake would stop the list with an error instead of quietly going
+              missing. The check takes about 1 ms per batch near a million. For big primes it’s split
+              between several background workers, about 3 ms near 2⁶³ on a laptop. It appears separately under “checked” and doesn’t count toward the speed.
+            </p>
             <p>
               Each certificate is then checked by a separate checker in TypeScript, written to be
               small enough to read, sharing no code with the C prover. It redoes every step with
@@ -958,18 +992,11 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          Before a batch is shown, every prime in it is checked again by a completely separate
-          method: a Miller–Rabin test, written in TypeScript and sharing no code with the C sieve.
-          With the first 13 primes as its test bases, it’s proven never to call a composite prime
-          below about 3.3 × 10²⁴; past that, each prime’s{" "}
-          <a href="#proving-huge-primes">certificate</a> is checked instead. If the two ever disagreed, the
-          site would stop with an error rather than show the disputed number. Once it sieves
-          partially, the C side runs its own Miller–Rabin test too (see below), and every number it
-          throws out comes with evidence: a small factor, or a “witness” base. The TypeScript side
-          checks that evidence again, with one division or one modular exponentiation, so a prime
-          thrown out by mistake would stop the list with an error instead of quietly going
-          missing. The check takes about 1 ms per batch near a million. For big primes it’s split
-          between several background workers, about 3 ms near 2⁶³ on a laptop. It appears separately under “checked” and doesn’t count toward the speed.
+          Every prime the site shows is checked twice. The C code finds it. A separate checker,
+          written in TypeScript and sharing no code with the C code, then checks the evidence. Below
+          3.3 × 10²⁴ the checker runs Miller–Rabin again. Above it, it checks the prime’s certificate
+          step by step. If the two ever disagreed, the site would stop with an error instead of
+          showing the number.
         </p>
       </DepthSection>
 
@@ -978,6 +1005,13 @@ for (size_t index = limb_count; index-- > 0;)
         title={titleOf("gpu-proofs")}
         deeper={
           <>
+            <p>
+              Each step of a proof needs an elliptic curve whose number of points, its order, is a large
+              prime times small factors. The prover finds many candidate orders and divides out their
+              small prime factors until what’s left is a large probable prime. That dividing, called
+              stripping, is the same small question over and over: does this small prime divide this
+              order? A GPU can answer billions of those a second.
+            </p>
             <ScrollableTable label="Speed with and without the GPU">
               <table>
                 <thead>
@@ -991,73 +1025,84 @@ for (size_t index = limb_count; index-- > 0;)
                 <tbody>
                   <tr>
                     <td>The list, near 10⁶⁰</td>
-                    <td>292 primes/s</td>
-                    <td>293 primes/s</td>
+                    <td>331 primes/s</td>
+                    <td>328 primes/s</td>
                     <td>— (not used)</td>
                   </tr>
                   <tr>
                     <td>The list, near 10⁸⁰</td>
-                    <td>83 primes/s</td>
-                    <td>89 primes/s</td>
-                    <td>1.07×</td>
+                    <td>96 primes/s</td>
+                    <td>101 primes/s</td>
+                    <td>1.05×</td>
                   </tr>
                   <tr>
                     <td>The list, near 10¹⁰⁰</td>
-                    <td>31 primes/s</td>
-                    <td>41 primes/s</td>
-                    <td>1.30×</td>
+                    <td>36.5 primes/s</td>
+                    <td>46.8 primes/s</td>
+                    <td>1.28×</td>
                   </tr>
                   <tr>
                     <td>The list, near 10¹⁵⁰</td>
-                    <td>4.9 primes/s</td>
-                    <td>7.7 primes/s</td>
+                    <td>5.7 primes/s</td>
+                    <td>8.9 primes/s</td>
                     <td>1.56×</td>
                   </tr>
                   <tr>
                     <td>The list, near 10²⁰⁰</td>
-                    <td>1.1 primes/s</td>
-                    <td>2.0 primes/s</td>
-                    <td>1.81×</td>
+                    <td>1.3 primes/s</td>
+                    <td>2.5 primes/s</td>
+                    <td>1.89×</td>
                   </tr>
                   <tr>
-                    <td>One 135-digit proof</td>
-                    <td>0.30 s</td>
-                    <td>0.29 s</td>
-                    <td>1.06×</td>
+                    <td>The list, near 10³⁰⁰</td>
+                    <td>0.20 primes/s</td>
+                    <td>0.38 primes/s</td>
+                    <td>1.88×</td>
                   </tr>
                   <tr>
-                    <td>One 150-digit proof</td>
-                    <td>0.51 s</td>
-                    <td>0.44 s</td>
-                    <td>1.16×</td>
+                    <td>One 160-digit proof</td>
+                    <td>0.46 s</td>
+                    <td>0.41 s</td>
+                    <td>1.14×</td>
+                  </tr>
+                  <tr>
+                    <td>One 175-digit proof</td>
+                    <td>0.86 s</td>
+                    <td>0.61 s</td>
+                    <td>1.41×</td>
                   </tr>
                   <tr>
                     <td>One 200-digit proof</td>
-                    <td>1.6 s</td>
-                    <td>1.2 s</td>
-                    <td>1.33×</td>
+                    <td>1.27 s</td>
+                    <td>0.91 s</td>
+                    <td>1.40×</td>
                   </tr>
                   <tr>
                     <td>One 300-digit proof</td>
-                    <td>10.1 s</td>
-                    <td>6.7 s</td>
-                    <td>1.51×</td>
+                    <td>7.4 s</td>
+                    <td>4.4 s</td>
+                    <td>1.68×</td>
+                  </tr>
+                  <tr>
+                    <td>One 500-digit proof</td>
+                    <td>68 s</td>
+                    <td>32 s</td>
+                    <td>2.08×</td>
                   </tr>
                 </tbody>
               </table>
             </ScrollableTable>
             <p>
               Measured on one laptop with an Apple M4 chip, in Chromium, with 9 threads for the
-              list; the single proofs are averages over 12 primes (3 at 200 and 300 digits). Your
-              device will differ, so the gap may be bigger or smaller.
+              list; the single proofs are averages over 12 primes at 160 and 175 digits, 6 at 200, 3
+              at 300 and 1 at 500. Your device will differ, so the gap may be bigger or smaller.
             </p>
             <p>
-              The GPU is on by default wherever the browser has WebGPU on a real graphics chip
-              (except in Firefox for now, where it starts off), and a switch in the stats on the home
-              page turns it off, so the CPU does everything. The
-              choice is kept in this browser and applies to the prime checker and random primes too.
-              Where WebGPU isn’t available, or only runs in software on the processor, the switch
-              is greyed out and the CPU does it all, exactly as before.
+              The GPU is used by default where the browser has WebGPU on a real graphics chip, except in
+              Firefox for now, where proofs were seen to hang, so it starts off there. A switch in the
+              stats on the home page turns it on or off. The choice is kept in this browser and applies
+              to the prime checker and random primes too. Where WebGPU isn’t available, or only runs in
+              software on the processor, the switch is greyed out and the CPU does everything.
             </p>
           </>
         }
@@ -1075,10 +1120,10 @@ for (size_t index = limb_count; index-- > 0;)
               A single proof, on <Link href="/is-prime">the prime checker</Link> or{" "}
               <Link href="/random-prime">a random prime</Link>, has nothing else to do while it
               waits for the GPU, so it only pays further out. Measured on <code>/is-prime</code>,
-              one proof per freshly loaded page, 12 primes of each size: with the GPU, 100-digit
-              proofs took 5–8% longer and 110-digit ones 8% longer, while 135-digit ones were 5%
-              faster and 150-digit ones 16% faster. So a single proof uses the GPU only from 135
-              digits.
+              one proof per freshly loaded page, 12 primes of each size: with the GPU, 135- and
+              150-digit proofs took about as long in all, faster for some primes and slower for
+              others, while 160-digit ones were 1.14× faster and 175-digit ones 1.41× faster. So a
+              single proof uses the GPU only from 160 digits.
             </p>
           </>
         }
@@ -1109,12 +1154,11 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          Yes, with one part of the job. Each step of a proof needs a curve whose number of
-          points, its <em>order</em>, is a large prime <em>q</em> times small factors. The prover
-          finds many candidate orders, divides out their small prime factors, and keeps looking
-          until what’s left is a big enough probable prime. That dividing, called{" "}
-          <strong>stripping</strong>, is the same small sum over and over: one order, one small
-          prime, does it divide? That’s exactly what a GPU is good at.
+          A GPU, the graphics chip in a computer or phone, can run thousands of small calculations at
+          once. Proving a large prime involves a great many of one kind: checking which small primes
+          divide some large numbers. Where your browser supports WebGPU on a real graphics chip, the
+          site hands that work to the GPU, but only for numbers big enough that it was measured to
+          help. A switch on the home page turns it off.
         </p>
       </DepthSection>
 
@@ -1122,6 +1166,18 @@ for (size_t index = limb_count; index-- > 0;)
         id="displaying-long-primes"
         title={titleOf("displaying-long-primes")}
         deeper={
+          <>
+            <p>
+              Rows are 44 pixels tall. That fixed height is what lets the list draw only the rows near
+              the screen, while still knowing exactly where every row is. So a long prime can’t wrap
+              onto a second line. It’s shortened at the commas, keeping as many groups of three digits
+              as fit from each end, and the first and last groups always stay. The popup shows every
+              digit, how many there are, and a Copy button. Position labels, like “≈ #7,291,…”, are
+              shortened the same way.
+            </p>
+          </>
+        }
+        underTheHood={
           <>
             <p>
               How much fits is worked out without measuring each row. The primes are set in a font
@@ -1134,12 +1190,9 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          Every row in the list has the same height, 44 pixels. That’s what lets the list draw
-          only the rows near the screen and still know exactly where every row is. So a prime too
-          long for its row can’t wrap onto a second line. Instead it’s shortened in the middle,
-          at the commas, keeping as many digit groups as fit from each end:
-          18,446,744,…,551,629. The first and last groups always stay. Tap or click a shortened
-          prime and a small popup shows every digit, how many there are, and a Copy button.
+          Every row in the list has the same height. When a prime is too long to fit on one line, its
+          middle digits are replaced with “…”, keeping groups of digits from each end:
+          18,446,744,…,551,629. Tapping or clicking a shortened prime shows the whole number.
         </p>
       </DepthSection>
 
@@ -1147,6 +1200,17 @@ for (size_t index = limb_count; index-- > 0;)
         id="measuring-speed"
         title={titleOf("measuring-speed")}
         deeper={
+          <>
+            <p>
+              The counter only counts time spent finding primes. When you stop scrolling, the worker
+              rests, and the counter keeps its last value instead of falling to zero. It averages over
+              recent batches: at least 3 seconds of work, and at most 32 batches, so it still reacts
+              when things slow down. Measuring that precisely takes some care, because browsers
+              deliberately blur their clocks.
+            </p>
+          </>
+        }
+        underTheHood={
           <>
             <p>
               Browsers deliberately round <code>performance.now()</code>, because precise timers can
@@ -1172,10 +1236,6 @@ for (size_t index = limb_count; index-- > 0;)
                 finer timer. In Chrome it went from 0.1 ms steps to 0.005 ms.
               </li>
             </ul>
-          </>
-        }
-        underTheHood={
-          <>
             <p>
               The counter measures the time spent finding primes, not wall-clock time: when you stop
               scrolling, the worker rests and the counter keeps its last value instead of sinking to
@@ -1192,8 +1252,10 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          The primes-per-second counter is the joke of the site: it starts huge and sinks as the
-          numbers grow. Measuring it honestly turned out to be tricky.
+          The counter at the top of the home page shows how many primes your computer finds per
+          second. Near the start it reads in the hundreds of thousands, or millions on a fast
+          computer. As the primes grow, each one takes longer to find, and the number falls. Once a
+          single prime takes more than a second, the counter shows the time per prime instead.
         </p>
       </DepthSection>
       {/* before the first paint: the reader's depth (lib/howItWorksDepth.ts) */}

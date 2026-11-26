@@ -106,7 +106,7 @@ const FREQUENTLY_ASKED_QUESTIONS = [
         Your browser either doesn’t offer WebGPU, or only offers a software version that runs
         on your processor, which would be slower than proving there directly. So the CPU does
         all the work. Every prime is still proven and checked exactly the same way; only very
-        large numbers take longer, up to about 1.8 times as long on the list near 200 digits.
+        large numbers take longer, up to about 1.9 times as long on the list near 200 digits.
       </>
     ),
   },

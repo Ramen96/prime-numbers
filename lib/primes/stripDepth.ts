@@ -20,10 +20,13 @@
 //   nothing else runs on its thread, whereas in the list the thread's second
 //   prover works meanwhile (proofSlots.ts). Timed on /is-prime as a visitor sees
 //   it (production build, a fresh page per proof, 12 primes a size, GPU against
-//   CPU): 100 digits 5–8% slower, 110 digits 8% slower, 125 digits 2% faster,
-//   135 digits 5% faster, 150 digits 16% faster, 200 and 300 digits 1.3× and
-//   1.5×. So a lone proof uses the GPU only from 135 digits; below that it
-//   doesn't touch the GPU at all.
+//   CPU), after step 13b's faster square roots: 135 and 150 digits about equal
+//   in all (faster for some primes, slower for others: deeper stripping takes a
+//   chain down another path; at 150 digits slower for 8 of 12), 160 digits
+//   1.14× faster, 175 digits 1.41×, 200 digits 1.40×, 300 digits 1.68×. (Before
+//   13b, 135 and 150 digits had gained 1.06× and 1.16×: 13b made the CPU's own
+//   part cheaper.) So a lone proof uses the GPU only from 160 digits; below that
+//   it doesn't touch the GPU at all.
 
 /**
  * What a request proves: a batch of the list's primes, or one number on its own
@@ -37,8 +40,8 @@ export interface ProofWork {
 /** Numbers below this many bits (246 bits, 75 digits) strip on the CPU. */
 export const GPU_STRIPPING_FROM_BITS = 246;
 
-/** A lone proof of a number below this many bits (446 bits, 135 digits) doesn't use the GPU. */
-export const LONE_GPU_FROM_BITS = 446;
+/** A lone proof of a number below this many bits (529 bits, 160 digits) doesn't use the GPU. */
+export const LONE_GPU_FROM_BITS = 529;
 
 /**
  * Whether the GPU strips for this work at all, so whether its worker is even

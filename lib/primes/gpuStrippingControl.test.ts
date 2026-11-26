@@ -103,7 +103,7 @@ describe("GpuStrippingControl", () => {
     }
   });
 
-  it("a lone proof below 135 digits doesn't touch the GPU; from 135 digits, and the list, use it", async () => {
+  it("a lone proof below 160 digits doesn't touch the GPU; from 160 digits, and the list, use it", async () => {
     const { slots, current } = standInSlots();
     const { stripper } = standInStripper();
     let created = 0;

@@ -16,9 +16,9 @@ const SECTION_DEPTHS: Record<string, number> = {
   "how-many-primes-below-x": 4,
   "javascript-number-limit": 4,
   "proving-huge-primes": 3,
-  "independent-checks": 2,
+  "independent-checks": 3,
   "gpu-proofs": 4,
-  "displaying-long-primes": 2,
+  "displaying-long-primes": 3,
   "measuring-speed": 3,
 };
 /** Ids that were sections before the layering, now inside merged ones: links to them must still land. */
