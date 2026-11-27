@@ -84,6 +84,10 @@ Where it's used follows a rule measured on the device it was built on (`lib/prim
 
 The numbers in `lib/listedNumbers.ts` (0 to 1,000, the years 1900 to 2100, and some notable ones) also have a page of their own, `/is-prime/<n>`, built ahead of time with the answer in the HTML. The build settles each one with `public/sieve.wasm` in Node and the same re-check (`lib/listedAnswers.ts`). A listed prime past a(13) is proven by its committed certificate in `data/listed-certificates/`, written by `npm run prove:listed` and checked by the build: a missing or wrong one fails it.
 
+### The Riemann hypothesis page
+
+`/riemann-hypothesis` explains the hypothesis, the computer-checked proof announced in November 2026 (not yet refereed) and Schoenfeld's bound on |π(x) − li(x)|, in the same four levels of depth as How it works, with every fact from a source listed on the page. Its chart draws π(x) against li(x), and the gap under the bound. The counts up to 10^8 are made at build time with the shipped `sieve.wasm` (`lib/buildTimePrimeCounts.ts`); once the chart is on screen, a worker counts on in the browser to 10^10, and further on request (`lib/primes/primeCounting.ts`, `WasmSieve.countPrimes`: counts only, no prime built). It uses the full sieve only, so every count is exact and only memory limits how far it goes, and each count at a power of ten must match the published one (OEIS A006880), or the chart stops. Beyond what's counted it shows the published counts and gaps to 10^29 (A006880, A057752).
+
 ### Threads: splitting a window's base primes
 
 A batch of 500 primes almost always fits in one window, so giving each thread its own window would mostly sieve windows nobody asked for. Instead, all threads share one window, each crossing off with its own slice of the base primes (starting at a checkpoint), and their marks are merged.

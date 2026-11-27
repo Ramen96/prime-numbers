@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_DEPTH, depthAnnouncement, depthName, initialDepth, parseDepth, urlWithDepth } from "./howItWorksDepth.ts";
+import {
+  DEFAULT_DEPTH,
+  DEPTH_STORAGE_KEY,
+  LEGACY_DEPTH_STORAGE_KEY,
+  depthAnnouncement,
+  depthName,
+  initialDepth,
+  parseDepth,
+  savedDepthFrom,
+  urlWithDepth,
+} from "./readingDepth.ts";
 
 describe("parseDepth", () => {
   it("reads 1 to 4 and nothing else", () => {
@@ -32,5 +42,14 @@ describe("the levels' names", () => {
   it("are the four the page uses, and the announcement names the chosen one", () => {
     assert.deepEqual([1, 2, 3, 4].map((level) => depthName(level as 1 | 2 | 3 | 4)), ["The basics", "A bit deeper", "Under the hood", "Turtles all the way down"]);
     assert.equal(depthAnnouncement(3), "Every section now opens to Under the hood.");
+  });
+});
+
+describe("savedDepthFrom", () => {
+  const storageWith = (entries: Record<string, string>) => ({ getItem: (key: string) => entries[key] ?? null });
+  it("reads the shared choice, else the one /how-it-works kept before", () => {
+    assert.equal(savedDepthFrom(storageWith({ [DEPTH_STORAGE_KEY]: "3", [LEGACY_DEPTH_STORAGE_KEY]: "1" })), "3");
+    assert.equal(savedDepthFrom(storageWith({ [LEGACY_DEPTH_STORAGE_KEY]: "4" })), "4");
+    assert.equal(savedDepthFrom(storageWith({})), null);
   });
 });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// /how-it-works in layered depth (lib/howItWorksDepth.ts, DepthSection.tsx,
+// /how-it-works in layered depth (lib/readingDepth.ts, DepthSection.tsx,
 // DepthSwitch.tsx): every level in the HTML, A bit deeper by default, a switch
 // that opens every section to a level, single sections opening on their own,
 // ?level= links, a remembered choice, anchors into deeper levels, and no
@@ -110,7 +110,7 @@ test.describe("/how-it-works in layered depth", () => {
     await page.goto("/how-it-works?level=4");
     expect(await openLevels(page)).toEqual(expectedAt(4));
     await expect(page.getByRole("radio", { name: "Turtles all the way down" })).toBeChecked();
-    expect(await page.evaluate(() => localStorage.getItem("everyPrimeNumber.howItWorksDepth"))).toBeNull(); // a link isn't a choice
+    expect(await page.evaluate(() => localStorage.getItem("everyPrimeNumber.readingDepth"))).toBeNull(); // a link isn't a choice
 
     await toggle(page, "proving-huge-primes", 3).click(); // a section's own toggle, not the switch
     await page.getByRole("group", { name: "How deep" }).getByText("The basics", { exact: true }).click();
@@ -166,6 +166,7 @@ test.describe("/how-it-works in layered depth", () => {
 
   test("a saved depth is applied before the first paint: nothing shifts as the page loads", async ({ page }) => {
     await page.addInitScript(() => {
+      // the key /how-it-works used before the depth was shared: still read
       localStorage.setItem("everyPrimeNumber.howItWorksDepth", "4");
       (window as unknown as { shifts: number }).shifts = 0;
       new PerformanceObserver((list) => {

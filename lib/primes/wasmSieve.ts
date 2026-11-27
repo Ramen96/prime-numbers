@@ -93,6 +93,19 @@ export interface SieveBatch {
   measuringMs: number;
 }
 
+/** What WasmSieve.countPrimes found: counts only, the primes themselves never built. */
+export interface PrimeTally {
+  /** Primes after `from`, at most the count asked for. */
+  found: number;
+  /** The largest of them, or null if none. */
+  last: bigint | null;
+  /** For each limit asked about, how many of them are at or below it. */
+  atOrBelow: number[];
+  reachedMemoryLimit: boolean;
+  /** Numbers settled other than by sieving: the count is exact only when this is 0. */
+  uncheckedCount: number;
+}
+
 /** Splits a non-negative BigInt into 32-bit limbs, least significant first. */
 export function toLimbs(value: bigint): number[] {
   const limbs: number[] = [];
@@ -199,6 +212,50 @@ export class WasmSieve {
     const offsets = new BigUint64Array(raw.memory.buffer, unsigned32(raw.batch_offset_buffer()), primeCount);
     const primes = Array.from(offsets, (offset) => base + offset);
     return { primes, rejected, reachedMemoryLimit, reachedProvenBound, measuringMs };
+  }
+
+  /**
+   * Like findPrimes going up, but only counts: no BigInt is built per prime, so
+   * counting hundreds of millions of them stays cheap (/riemann-hypothesis's
+   * chart). Returns how many primes after `from` the call found (up to `count`),
+   * the last of them, and for each of `limits` how many of them are at or below
+   * it. `uncheckedCount` is how many numbers the call settled some other way than
+   * by sieving (rejected composites, or a stop at a(13)): a count is only exact
+   * when that's 0, so the caller treats anything else as an error.
+   */
+  countPrimes(from: bigint, count: number, limits: readonly bigint[]): PrimeTally {
+    const raw = this.#raw;
+    const requestLimbs = toLimbs(from);
+    const requestPointer = unsigned32(raw.request_buffer(requestLimbs.length));
+    const none = limits.map(() => 0);
+    if (requestLimbs.length > 0 && requestPointer === 0)
+      return { found: 0, last: null, atOrBelow: none, reachedMemoryLimit: true, uncheckedCount: 0 };
+    new Uint32Array(raw.memory.buffer, requestPointer, requestLimbs.length).set(requestLimbs);
+
+    const found = unsigned32(raw.sieve_next(requestLimbs.length, count));
+    const reachedMemoryLimit = raw.batch_reached_memory_limit() !== 0;
+    const uncheckedCount = unsigned32(raw.batch_rejected_count()) + (raw.batch_reached_proven_bound() !== 0 ? 1 : 0);
+    raw.take_measuring_ms?.();
+    if (found === 0) return { found, last: null, atOrBelow: none, reachedMemoryLimit, uncheckedCount };
+
+    const base = fromLimbs(
+      new Uint32Array(raw.memory.buffer, unsigned32(raw.batch_base_limbs()), unsigned32(raw.batch_base_limb_count())),
+    );
+    const offsets = new BigUint64Array(raw.memory.buffer, unsigned32(raw.batch_offset_buffer()), found);
+    // offsets ascend: binary search for how many are at or below each limit
+    const atOrBelow = limits.map((limit) => {
+      if (limit < base) return 0;
+      const offsetLimit = limit - base;
+      let low = 0;
+      let high = found;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        if (offsets[middle] <= offsetLimit) low = middle + 1;
+        else high = middle;
+      }
+      return low;
+    });
+    return { found, last: base + offsets[found - 1], atOrBelow, reachedMemoryLimit, uncheckedCount };
   }
 
   /**
