@@ -2,9 +2,9 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
 import { Article } from "../components/Article";
-import { APPLY_DEPTH_SCRIPT } from "@/lib/readingDepth";
 import { GPU_CALL_TIMEOUT_MS } from "@/lib/primes/remoteGpuStripper";
 import { CodeBlock } from "../components/CodeBlock";
+import { ApplyDepthScript } from "../components/ApplyDepthScript";
 import { DepthSection } from "../components/DepthSection";
 import { DepthSwitch } from "../components/DepthSwitch";
 import { JsonLd } from "../components/JsonLd";
@@ -1481,7 +1481,7 @@ for (size_t index = limb_count; index-- > 0;)
         </p>
       </DepthSection>
       {/* before the first paint: the reader's depth (lib/readingDepth.ts) */}
-      <script dangerouslySetInnerHTML={{ __html: APPLY_DEPTH_SCRIPT }} />
+      <ApplyDepthScript />
 
       {/* 14: the fun facts moved to their own page; the old anchor lands here */}
       <p id="fun-facts">

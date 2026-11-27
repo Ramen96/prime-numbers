@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { buildTimePrimeCounts } from "@/lib/buildTimePrimeCounts";
 import { pageMetadata } from "@/lib/pageMetadata";
-import { APPLY_DEPTH_SCRIPT } from "@/lib/readingDepth";
 import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
 import { Article } from "../components/Article";
+import { ApplyDepthScript } from "../components/ApplyDepthScript";
 import { DepthSection } from "../components/DepthSection";
 import { DepthSwitch } from "../components/DepthSwitch";
 import { JsonLd } from "../components/JsonLd";
@@ -452,7 +452,7 @@ export default function RiemannHypothesisPage() {
         </ul>
       </DepthSection>
       {/* before the first paint: the reader's depth (lib/readingDepth.ts) */}
-      <script dangerouslySetInnerHTML={{ __html: APPLY_DEPTH_SCRIPT }} />
+      <ApplyDepthScript />
     </Article>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import {
   DEFAULT_DEPTH,
   DEPTH_LEVELS,
@@ -54,11 +54,17 @@ export function DepthSwitch() {
   const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const [announcement, setAnnouncement] = useState("");
 
-  useEffect(() => {
-    // the inline script has opened the levels already; mark the reader's level as chosen
+  // Before the browser paints: open every section to the reader's level. On a first
+  // load the inline script (ApplyDepthScript) has done it already; after a
+  // navigation inside the site there was no script, so this is what does it.
+  useLayoutEffect(() => {
     const level = initialDepth(window.location.search, savedDepth());
+    openTo(level);
     const choice = document.querySelector<HTMLInputElement>(`#depth-switch input[value="${level}"]`);
     if (choice) choice.checked = true;
+  }, []);
+
+  useEffect(() => {
     revealAnchor();
     window.addEventListener("hashchange", revealAnchor);
     return () => window.removeEventListener("hashchange", revealAnchor);

@@ -180,6 +180,28 @@ test.describe("/how-it-works in layered depth", () => {
     expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBeLessThan(0.01);
   });
 
+  test("reached by a link inside the site, every layered page opens to the saved depth, with no console errors", async ({ page }, testInfo) => {
+    // after a client-side navigation no inline script runs (React never runs scripts it creates): DepthSwitch applies the depth
+    const errors: string[] = [];
+    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    await page.goto("/about");
+    await page.evaluate(() => localStorage.setItem("everyPrimeNumber.readingDepth", "4"));
+    const nav = testInfo.project.name === "phone" ? null : page.getByTestId("site-nav-list");
+    for (const [linkName, path] of [["How it works", "/how-it-works"], ["Riemann", "/riemann-hypothesis"]] as const) {
+      if (nav) await nav.getByRole("link", { name: linkName }).click();
+      else {
+        await page.getByRole("button", { name: /menu/i }).click();
+        await page.getByTestId("site-menu").getByRole("link", { name: linkName }).click();
+      }
+      await page.waitForURL(`**${path}`);
+      await expect(page.getByRole("radio", { name: "Turtles all the way down" })).toBeChecked();
+      const levels = await page.evaluate(() => [...document.querySelectorAll<HTMLDetailsElement>("details[data-depth]")].map((details) => details.open));
+      expect(levels.length, path).toBeGreaterThan(0);
+      expect(levels.every(Boolean), path).toBe(true);
+    }
+    expect(errors).toEqual([]);
+  });
+
   for (const width of [320, 280]) {
     test(`nothing scrolls sideways at ${width} px, at the shallowest and deepest levels`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
