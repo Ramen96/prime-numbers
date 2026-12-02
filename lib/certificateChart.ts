@@ -73,3 +73,33 @@ export function starDescription(star: ChainStar, count: number): string {
   if (!star.step) return `${place}: the last one, ${star.digits} digits, proven prime by Miller–Rabin, so it needs no curve.`;
   return `${place}: N of step ${star.index + 1}, ${star.digits} digits; its step points to a ${star.step.orderPrime.toString().length}-digit q.`;
 }
+
+// ── the 3D view's quality (certificateScene.ts) ──
+
+export type SceneQuality = "full" | "light";
+
+/** What's known about the device before drawing anything. */
+export interface DeviceHints {
+  cores: number | undefined;
+  memoryGiB: number | undefined;
+  /** WebGL's renderer name, where the browser gives it (WEBGL_debug_renderer_info). */
+  renderer: string | undefined;
+}
+
+/** Frames slower than this on average over the first FRAMES_TO_JUDGE drop to light quality for good. */
+export const SLOW_FRAME_MS = 25;
+export const FRAMES_TO_JUDGE = 60;
+
+/**
+ * Where the 3D view starts: light (no bloom, fewer background stars, no nebula) on a
+ * device that hints at being weak (few cores, little memory), or when WebGL runs in
+ * software; full otherwise, phones included (the developer, 2026-12-01: a narrow
+ * screen alone isn't a reason). Full drops to light later if its frames turn out
+ * slow (certificateScene.ts). The thresholds are first guesses, for real devices.
+ */
+export function initialQuality({ cores, memoryGiB, renderer }: DeviceHints, softwareNames: readonly string[]): SceneQuality {
+  if (renderer && softwareNames.some((name) => renderer.toLowerCase().includes(name))) return "light";
+  if (cores !== undefined && cores <= 4) return "light";
+  if (memoryGiB !== undefined && memoryGiB <= 4) return "light";
+  return "full";
+}

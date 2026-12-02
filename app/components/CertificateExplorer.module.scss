@@ -11,7 +11,7 @@
   max-width: 36rem;
   aspect-ratio: 400 / 200; // the static chart's, so nothing shifts when the 3D view replaces it
   border-radius: 0.5rem;
-  background: color-mix(in oklch, var(--foreground) 4%, var(--background));
+  background: #03050b; // deep space, whatever the page's theme
   overflow: hidden;
   touch-action: pan-y; // inline, a drag scrolls the page; choosing a star is a tap
 
@@ -31,7 +31,7 @@
   position: absolute;
   transform: translate(-50%, -50%);
   font-size: 0.75rem;
-  color: var(--muted);
+  color: #a9c4e6; // light on deep space, in both themes
   white-space: nowrap;
   pointer-events: none;
   font-variant-numeric: tabular-nums;

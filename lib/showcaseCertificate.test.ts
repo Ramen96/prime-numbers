@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { STAR_CHART_HEIGHT, STAR_CHART_MARGIN, chainStars, chainSummary, digitAxisTop, starDescription } from "./certificateChart.ts";
+import { STAR_CHART_HEIGHT, STAR_CHART_MARGIN, chainStars, chainSummary, digitAxisTop, initialQuality, starDescription } from "./certificateChart.ts";
+import { SOFTWARE_RENDERER_NAMES } from "./gpuAdapter.ts";
 import { certificatePathFor } from "./listedAnswers.ts";
 import { SHOWCASE_PRIME, showcaseCertificate } from "./showcaseCertificate.ts";
 
@@ -49,5 +50,19 @@ describe("the chart's layout is literal", () => {
     const stars = chainStars(showcaseCertificate().steps);
     assert.equal(starDescription(stars[0], 20), "Number 1 of 20: N of step 1, 183 digits; its step points to a 178-digit q.");
     assert.equal(starDescription(stars[19], 20), "Number 20 of 20: the last one, 17 digits, proven prime by Miller–Rabin, so it needs no curve.");
+  });
+});
+
+describe("the 3D view's starting quality", () => {
+  const desktop = { cores: 10, memoryGiB: 8, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)" };
+  it("is full on a capable device, phones included, and light on a weak one or with software WebGL", () => {
+    assert.equal(initialQuality(desktop, SOFTWARE_RENDERER_NAMES), "full");
+    assert.equal(initialQuality({ ...desktop, cores: 4 }, SOFTWARE_RENDERER_NAMES), "light");
+    assert.equal(initialQuality({ ...desktop, memoryGiB: 4 }, SOFTWARE_RENDERER_NAMES), "light");
+    // a phone with a capable GPU starts full: a narrow screen alone isn't a reason
+    assert.equal(initialQuality({ cores: 6, memoryGiB: 6, renderer: "Apple GPU" }, SOFTWARE_RENDERER_NAMES), "full");
+    assert.equal(initialQuality({ ...desktop, renderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)" }, SOFTWARE_RENDERER_NAMES), "light");
+    // what a browser doesn't say doesn't count against it
+    assert.equal(initialQuality({ cores: undefined, memoryGiB: undefined, renderer: undefined }, SOFTWARE_RENDERER_NAMES), "full");
   });
 });

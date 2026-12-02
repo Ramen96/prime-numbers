@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { shortNumber } from "@/lib/certificateCheck";
-import { chainStars, digitAxisTop, starDescription } from "@/lib/certificateChart";
+import { chainStars, digitAxisTop, initialQuality, starDescription, type SceneQuality } from "@/lib/certificateChart";
+import { SOFTWARE_RENDERER_NAMES } from "@/lib/gpuAdapter";
 import { formatWholeNumber } from "@/lib/formatNumber";
 import type { CertificateStep } from "@/lib/primes/primalityCertificate";
-import type { CertificateScene, SceneColors } from "./certificateScene";
+import type { CertificateScene } from "./certificateScene";
 import styles from "./CertificateExplorer.module.scss";
 
 interface Props {
@@ -16,38 +17,22 @@ interface Props {
 
 type Status = "static" | "loading" | "ready" | "no-webgl" | "failed";
 
-/** Whether this browser can draw WebGL at all, asked before three.js is downloaded. */
-function webGlAvailable(): boolean {
+/**
+ * Whether this browser can draw WebGL at all, asked before three.js is downloaded,
+ * and the renderer's name where the browser gives it (a software one starts light).
+ */
+function webGlProbe(): { available: false } | { available: true; renderer: string | undefined } {
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    if (!context) return { available: false };
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    const renderer = info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : undefined;
+    context.getExtension("WEBGL_lose_context")?.loseContext(); // only a probe: give the context back
+    return { available: true, renderer };
   } catch {
-    return false;
+    return { available: false };
   }
-}
-
-/** A CSS colour (custom properties and color-mix included) as #rrggbb, by painting one pixel with it. */
-function resolvedColor(element: HTMLElement, value: string): string {
-  const probe = document.createElement("span");
-  probe.style.color = value;
-  element.appendChild(probe);
-  const computed = getComputedStyle(probe).color;
-  probe.remove();
-  const context = document.createElement("canvas").getContext("2d");
-  if (!context) return "#888888";
-  context.fillStyle = computed;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-  return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-}
-
-function sceneColors(element: HTMLElement): SceneColors {
-  return {
-    background: resolvedColor(element, "var(--background)"),
-    foreground: resolvedColor(element, "var(--foreground)"),
-    muted: resolvedColor(element, "color-mix(in oklch, var(--foreground) 50%, var(--background))"),
-    accent: resolvedColor(element, "var(--heat-text)"),
-  };
 }
 
 interface Label {
@@ -75,6 +60,8 @@ export function CertificateExplorer({ steps, children }: Props) {
   const [selected, setSelected] = useState(0);
   const [view, setView] = useState<"chain" | "step">("chain");
   const [labels, setLabels] = useState<Label[]>([]);
+  const [quality, setQuality] = useState<SceneQuality | null>(null);
+  const rendererName = useRef<string | undefined>(undefined);
 
   // load three.js once this is on screen
   useEffect(() => {
@@ -83,10 +70,12 @@ export function CertificateExplorer({ steps, children }: Props) {
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      if (!webGlAvailable()) {
+      const probe = webGlProbe();
+      if (!probe.available) {
         setStatus("no-webgl");
         return;
       }
+      rendererName.current = probe.renderer;
       setStatus("loading");
     });
     observer.observe(wrapper);
@@ -99,28 +88,41 @@ export function CertificateExplorer({ steps, children }: Props) {
     if (!wantsScene) return;
     let cancelled = false;
     let resizeObserver: ResizeObserver | null = null;
-    const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
-    const recolor = () => wrapperRef.current && sceneRef.current?.setColors(sceneColors(wrapperRef.current));
+    let visibility: IntersectionObserver | null = null;
+    const onTabVisibility = () => sceneRef.current?.setVisible(!document.hidden);
     import("./certificateScene")
       .then(({ CertificateScene }) => {
         const canvas = canvasRef.current;
         const wrapper = wrapperRef.current;
         if (cancelled || !canvas || !wrapper) return;
+        const startingQuality = initialQuality(
+          {
+            cores: navigator.hardwareConcurrency,
+            memoryGiB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+            renderer: rendererName.current,
+          },
+          SOFTWARE_RENDERER_NAMES,
+        );
         const scene = new CertificateScene(
           canvas,
           stars.map((star) => ({ digits: star.digits, last: star.step === null })),
           digitAxisTop(stars[0].digits),
-          sceneColors(wrapper),
           {
             reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            quality: startingQuality,
             // the first frame is drawn while the scene is being built: no labels until it exists
-            onRender: (project) => sceneRef.current && setLabels(labelsFor(sceneRef.current, project, stars.length, stars[0].digits)),
+            onRender: (project) => sceneRef.current && setLabels(labelsFor(sceneRef.current, project)),
+            onQualityChange: setQuality,
           },
         );
         sceneRef.current = scene;
+        setQuality(startingQuality);
+        // drawing stops while the view is off screen or the tab is hidden
+        visibility = new IntersectionObserver((entries) => scene.setVisible(entries.some((entry) => entry.isIntersecting) && !document.hidden));
+        visibility.observe(canvas);
+        document.addEventListener("visibilitychange", onTabVisibility);
         resizeObserver = new ResizeObserver(() => scene.resize(canvas.clientWidth, canvas.clientHeight));
         resizeObserver.observe(canvas);
-        colorScheme.addEventListener("change", recolor);
         setStatus("ready");
       })
       .catch((error: unknown) => {
@@ -130,7 +132,8 @@ export function CertificateExplorer({ steps, children }: Props) {
     return () => {
       cancelled = true;
       resizeObserver?.disconnect();
-      colorScheme.removeEventListener("change", recolor);
+      visibility?.disconnect();
+      document.removeEventListener("visibilitychange", onTabVisibility);
       sceneRef.current?.dispose();
       sceneRef.current = null;
     };
@@ -277,7 +280,7 @@ export function CertificateExplorer({ steps, children }: Props) {
   const star = stars[selected];
   const step = star.step;
   return (
-    <div ref={wrapperRef} className={styles.explorer} data-testid="certificate-explorer" data-status={status}>
+    <div ref={wrapperRef} className={styles.explorer} data-testid="certificate-explorer" data-status={status} data-quality={quality ?? undefined}>
       {/* the static chart, until the 3D view is ready (and for good without WebGL) */}
       <div hidden={ready}>{children}</div>
       {status === "no-webgl" && <p className="text-sm text-muted">The 3D view needs WebGL, which this browser doesn’t offer.</p>}
@@ -395,28 +398,10 @@ export function CertificateExplorer({ steps, children }: Props) {
   );
 }
 
-/** The labels drawn over the canvas: the chain's axes, or the step's orbit. */
-function labelsFor(
-  scene: CertificateScene,
-  project: (point: import("three").Vector3) => { x: number; y: number },
-  count: number,
-  largestDigits: number,
-): Label[] {
-  const at = (key: string, text: string, point: import("three").Vector3, side: Label["side"]) => ({ key, text, side, ...project(point) });
-  if (scene.view === "chain") {
-    const anchors = scene.chainAxisAnchors();
-    return [
-      at("digits-top", `${digitAxisTop(largestDigits)} digits`, anchors.digitsTop, "right"),
-      at("digits-bottom", "0", anchors.digitsBottom, "left"),
-      at("first", "1", anchors.firstPlace, "below"),
-      at("last", String(count), anchors.lastPlace, "below"),
-    ].filter((label) => Number.isFinite(label.x) && Number.isFinite(label.y));
-  }
-  const anchors = scene.orbitAnchors();
-  return [
-    at("identity", "O", anchors.identity, "above"),
-    at("q", "Q", anchors.q, "right"),
-    // in the loop's empty middle; the torus needs no label: the note under the picture starts “Left: over the complex numbers”
-    at("rest", "q points", anchors.centre, "center"),
-  ].filter((label) => Number.isFinite(label.x) && Number.isFinite(label.y));
+/** The labels drawn over the canvas, where the scene says they go. */
+function labelsFor(scene: CertificateScene, project: (point: import("three").Vector3) => { x: number; y: number }): Label[] {
+  return scene
+    .labels()
+    .map(({ key, text, point, side }) => ({ key, text, side, ...project(point) }))
+    .filter((label) => Number.isFinite(label.x) && Number.isFinite(label.y));
 }
