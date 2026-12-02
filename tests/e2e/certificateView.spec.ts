@@ -1,0 +1,165 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The certificate view in /how-it-works' proofs section (CertificateView.tsx,
+// CertificateExplorer.tsx, certificateScene.ts; CLAUDE.md, After completion 3f):
+// the static chart in the HTML; three.js fetched only when the view is on screen
+// and the browser has WebGL; the keyboard; reduced motion; the full window as a
+// modal dialog (Esc and Shrink back, focus kept inside and given back); small screens.
+
+const EXPLORER = '[data-testid="certificate-explorer"]';
+
+/** Records whether any script with three.js in it has been fetched. */
+function watchForThree(page: Page): () => boolean {
+  let fetched = false;
+  page.on("response", async (response) => {
+    if (!/\.js(\?|$)/.test(response.url())) return;
+    try {
+      if ((await response.text()).includes("WebGLRenderer")) fetched = true;
+    } catch {
+      // a response with no body to read (a redirect): not three.js
+    }
+  });
+  return () => fetched;
+}
+
+async function openTheView(page: Page) {
+  await page.goto("/how-it-works?level=3");
+  await page.locator(EXPLORER).scrollIntoViewIfNeeded();
+  await expect(page.locator(EXPLORER)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+}
+
+test.describe("the certificate view on /how-it-works", () => {
+  test("is in the built HTML: the intro, the chain's summary, the static chart and every step", async ({ request }) => {
+    const html = (await (await request.get("/how-it-works")).text()).replaceAll("<!-- -->", "");
+    expect(html).toContain("the certificate this site’s prover found for 2⁶⁰⁷ − 1");
+    expect(html).toContain("ECPP works on any prime, so it makes a good");
+    expect(html).toContain("19 steps, from 183 digits down to a 17-digit prime that Miller–Rabin proves.");
+    expect(html).toContain('data-testid="certificate-star-chart"');
+    expect(html.match(/<circle/g)!.length).toBeGreaterThanOrEqual(20);
+    expect(html).toContain("Each line joins a number to the next one down");
+    expect(html).not.toContain("only layout");
+  });
+
+  test("three.js isn't fetched until the view is on screen, and then it is", async ({ page }) => {
+    const threeFetched = watchForThree(page);
+    await page.goto("/how-it-works?level=1"); // the view is in a closed level
+    await page.waitForTimeout(1500);
+    expect(threeFetched()).toBe(false);
+    await openTheView(page);
+    expect(threeFetched()).toBe(true);
+    await expect(page.getByTestId("certificate-star-chart")).toBeHidden(); // the 3D view replaced it
+  });
+
+  test("without WebGL: the static chart stays, says why, and three.js is never fetched", async ({ page }) => {
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        return type.startsWith("webgl") ? null : (getContext as (...args: unknown[]) => unknown).call(this, type, ...rest);
+      } as typeof getContext;
+    });
+    const threeFetched = watchForThree(page);
+    await page.goto("/how-it-works?level=3");
+    await page.locator(EXPLORER).scrollIntoViewIfNeeded();
+    await expect(page.locator(EXPLORER)).toHaveAttribute("data-status", "no-webgl");
+    await expect(page.getByText("The 3D view needs WebGL, which this browser doesn’t offer.")).toBeVisible();
+    await expect(page.getByTestId("certificate-star-chart")).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(threeFetched()).toBe(false);
+  });
+
+  test("the keyboard does everything: choose a number, zoom into its step, turn the torus, go back", async ({ page }) => {
+    await openTheView(page);
+    const described = page.getByTestId("certificate-described");
+    await expect(described).toHaveText("Number 1 of 20: N of step 1, 183 digits; its step points to a 178-digit q.");
+    await page.getByTestId("certificate-stage").focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(described).toHaveText("Number 3 of 20: N of step 3, 168 digits; its step points to a 160-digit q.");
+    await page.keyboard.press("Enter");
+    await expect(described).toHaveText("Step 3 of 19.");
+    const facts = page.getByTestId("certificate-step-facts");
+    await expect(facts).toContainText("(168 digits)");
+    await expect(facts).toContainText("(160 digits)");
+    await expect(page.getByText("so this picture is the same for every step")).toBeVisible();
+    await page.keyboard.press("ArrowLeft"); // turns the torus; the step stays
+    await expect(described).toHaveText("Step 3 of 19.");
+    await page.getByRole("button", { name: "Back to the chain" }).click();
+    await expect(described).toHaveText("Number 3 of 20: N of step 3, 168 digits; its step points to a 160-digit q.");
+    await page.keyboard.press("End");
+    await page.getByTestId("certificate-stage").focus();
+    await page.keyboard.press("End");
+    await expect(described).toContainText("Number 20 of 20: the last one");
+    await expect(page.getByRole("button", { name: "Zoom into this step" })).toBeDisabled(); // Miller–Rabin proves it: no curve
+  });
+
+  test("with reduced motion, zooming in cuts straight to the step (no animation frames)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      const original = window.requestAnimationFrame.bind(window);
+      (window as unknown as { frames: number }).frames = 0;
+      window.requestAnimationFrame = (callback) => {
+        (window as unknown as { frames: number }).frames++;
+        return original(callback);
+      };
+    });
+    await openTheView(page);
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => (window as unknown as { frames: number }).frames);
+    await page.getByTestId("certificate-stage").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("certificate-described")).toHaveText("Step 1 of 19.");
+    await page.waitForTimeout(800);
+    // a zoom animates for 650 ms, about 40 frames; reduced, the scene asks for none (a few may come from elsewhere)
+    expect(await page.evaluate(() => (window as unknown as { frames: number }).frames) - before).toBeLessThan(5);
+  });
+
+  test("full window: a modal dialog covering the page, focus kept inside, Esc and Shrink back close it, the zoom kept", async ({ page }) => {
+    await openTheView(page);
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    const expandButton = page.getByTestId("certificate-expand");
+    await expandButton.click();
+    const dialog = page.getByTestId("certificate-dialog");
+    expect(await dialog.evaluate((element) => element.matches(":modal"))).toBe(true);
+    const viewport = page.viewportSize()!;
+    const box = (await dialog.boundingBox())!;
+    expect([Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)]).toEqual([0, 0, viewport.width, viewport.height]);
+    await expect(page.getByRole("button", { name: "Shrink back" })).toBeVisible();
+    // Tab and Shift+Tab never leave the dialog: they wrap round
+    for (const key of [...Array(12).fill("Tab"), ...Array(12).fill("Shift+Tab")]) {
+      await page.keyboard.press(key);
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest("dialog"))), key).toBe(true);
+    }
+    // zoom into a step, then Esc: inline again, still at that step, focus back on the button
+    await page.getByTestId("certificate-stage").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("certificate-described")).toHaveText("Step 1 of 19.");
+    await page.keyboard.press("Escape");
+    expect(await dialog.evaluate((element) => element.matches(":modal"))).toBe(false);
+    await expect(page.getByTestId("certificate-described")).toHaveText("Step 1 of 19.");
+    await expect(expandButton).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
+    // and Shrink back does the same
+    await expandButton.click();
+    await page.getByRole("button", { name: "Shrink back" }).click();
+    expect(await dialog.evaluate((element) => element.matches(":modal"))).toBe(false);
+    await expect(expandButton).toBeFocused();
+  });
+
+  for (const width of [320, 280]) {
+    test(`nothing scrolls sideways at ${width} px, inline or full window, and every control is 44 px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await openTheView(page);
+      const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(await overflow()).toBe(0);
+      for (const button of await page.locator(`${EXPLORER} button:visible`).all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.getByTestId("certificate-expand").click();
+      await page.getByTestId("certificate-stage").focus();
+      await page.keyboard.press("Enter");
+      expect(await overflow()).toBe(0);
+      const stage = (await page.getByTestId("certificate-stage").boundingBox())!;
+      expect(stage.width).toBeLessThanOrEqual(width);
+      for (const button of await page.locator(`${EXPLORER} button:visible`).all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    });
+  }
+});

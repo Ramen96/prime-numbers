@@ -132,6 +132,8 @@ test.describe("/how-it-works in layered depth", () => {
     expect((await openLevels(page))["javascript-number-limit"]).toEqual([true, true, true]);
     // following an anchor on the page does the same
     await page.goto("/how-it-works?level=1");
+    // a hash set before Next's router starts is dropped: it rewrites the address (and history.state) as it starts
+    await page.waitForFunction(() => (window.history.state as { __NA?: boolean } | null)?.__NA === true);
     await page.evaluate(() => (window.location.hash = "ramanujan-series"));
     await expect(page.locator('[id="ramanujan-series"]')).toBeInViewport();
     for (const id of MOVED_ANCHORS) {
@@ -142,7 +144,8 @@ test.describe("/how-it-works in layered depth", () => {
 
   test("keyboard and screen readers: the switch is a radio group, and every toggle names its section", async ({ page }) => {
     await page.goto("/how-it-works");
-    const toggles = page.locator("summary");
+    // the depth toggles only (the certificate in the proofs section has a <summary> per step too)
+    const toggles = page.locator("details[data-depth] > summary");
     expect(await toggles.count()).toBe(Object.values(SECTION_DEPTHS).reduce((sum, deepest) => sum + deepest - 1, 0));
     await expect(page.getByRole("group", { name: "How deep" })).toBeVisible();
     // a toggle's name: its level, then its section (the section's name for screen readers only)
@@ -157,7 +160,7 @@ test.describe("/how-it-works in layered depth", () => {
     await page.keyboard.press("Enter");
     expect((await openLevels(page))["sieve-of-eratosthenes"]).toEqual([false, true]); // closed (what’s inside keeps its own state)
     // every toggle and choice on screen is at least 44 px tall
-    const heights = await page.locator("summary, #depth-switch label").evaluateAll((elements) =>
+    const heights = await page.locator("details[data-depth] > summary, #depth-switch label").evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().height).filter((height) => height > 0),
     );
     expect(heights.length).toBeGreaterThan(10);

@@ -60,12 +60,13 @@ export function DepthSwitch() {
   useLayoutEffect(() => {
     const level = initialDepth(window.location.search, savedDepth());
     openTo(level);
+    // an #anchor set before this ran (the browser may already have opened its levels) stays open
+    revealAnchor();
     const choice = document.querySelector<HTMLInputElement>(`#depth-switch input[value="${level}"]`);
     if (choice) choice.checked = true;
   }, []);
 
   useEffect(() => {
-    revealAnchor();
     window.addEventListener("hashchange", revealAnchor);
     return () => window.removeEventListener("hashchange", revealAnchor);
   }, []);

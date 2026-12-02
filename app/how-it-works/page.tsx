@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { pageMetadata } from "@/lib/pageMetadata";
+import { showcaseCertificate } from "@/lib/showcaseCertificate";
 import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
 import { Article } from "../components/Article";
 import { GPU_CALL_TIMEOUT_MS } from "@/lib/primes/remoteGpuStripper";
+import { CertificateView } from "../components/CertificateView";
 import { CodeBlock } from "../components/CodeBlock";
 import { ApplyDepthScript } from "../components/ApplyDepthScript";
 import { DepthSection } from "../components/DepthSection";
@@ -54,6 +56,7 @@ function titleOf(id: (typeof SECTIONS)[number]["id"]): string {
 }
 
 export default function HowItWorksPage() {
+  const showcase = showcaseCertificate();
   return (
     <Article
       title={PAGE_HEADLINE}
@@ -973,6 +976,13 @@ for (size_t index = limb_count; index-- > 0;)
               certificate: it would stay pending, and the list would wait there rather than show
               it.
             </p>
+            <p>
+              Here is a real one: the certificate this site’s prover found for 2⁶⁰⁷ − 1, a 183-digit
+              Mersenne prime, checked by the site’s own checker when this page was built. Mersenne
+              primes have a faster test of their own, but ECPP works on any prime, so it makes a good
+              example.
+            </p>
+            <CertificateView prime={showcase.prime} steps={showcase.steps} />
             <p>
               Each thread proves a different prime at once. A prime appears as soon as it and
               every prime before it are proven and checked. Meanwhile the “proving primality…”
