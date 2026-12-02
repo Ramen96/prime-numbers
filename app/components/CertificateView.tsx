@@ -1,4 +1,5 @@
 import { chainStars, chainSummary } from "@/lib/certificateChart";
+import { tourStops } from "@/lib/certificateTour";
 import type { CertificateStep } from "@/lib/primes/primalityCertificate";
 import { CertificateExplorer } from "./CertificateExplorer";
 import { CertificateStarChart } from "./CertificateStarChart";
@@ -20,7 +21,7 @@ export function CertificateView({ prime, steps }: Props) {
   return (
     <figure className="my-6" data-testid="certificate-view">
       <p className="mb-0! font-semibold">{chainSummary(stars)}</p>
-      <CertificateExplorer steps={steps}>
+      <CertificateExplorer steps={steps} primeName="2⁶⁰⁷ − 1">
         <CertificateStarChart stars={stars} />
       </CertificateExplorer>
       <figcaption className="text-sm text-muted">
@@ -28,6 +29,17 @@ export function CertificateView({ prime, steps }: Props) {
         joins a number to the next one down: the <em>q</em> its step points to, which the next step then proves. The
         last star is proven by Miller–Rabin, not by a curve.
       </figcaption>
+      {/* the tour's lesson without the pictures: in the HTML, for screen readers and without JavaScript or WebGL */}
+      <details className="my-4" data-testid="tour-in-words">
+        <summary className="cursor-pointer py-2 font-semibold">The tour, in words</summary>
+        <ol>
+          {tourStops(stars, "2⁶⁰⁷ − 1").map((stop) => (
+            <li key={stop.title}>
+              <strong>{stop.title}.</strong> {stop.caption}
+            </li>
+          ))}
+        </ol>
+      </details>
       <CertificateSteps prime={prime} steps={steps} headingLevel={3} />
     </figure>
   );

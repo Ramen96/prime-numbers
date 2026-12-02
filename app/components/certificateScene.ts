@@ -53,6 +53,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { FRAMES_TO_JUDGE, SLOW_FRAME_MS, type SceneQuality } from "@/lib/certificateChart";
+import type { TourView } from "@/lib/certificateTour";
+import { gluedPoint } from "@/lib/torusGluing";
 
 export interface SceneStar {
   digits: number;
@@ -92,6 +94,16 @@ const CHAIN_HALF_WIDTH = 6;
 const CHAIN_HEIGHT = 4;
 const WINDING_DEPTH = 1.4;
 const FLIGHT_MS = 1400;
+/** The torus is built in front of you: a flat grid held, rolled into a tube, then bent round into a torus. */
+const GLUE_MS = 5200;
+/** Down the chain: one short flight per star. */
+const DESCENT_LEG_MS = 420;
+/** The torus's sizes: its tube's radius, and the radius it's bent round. The flat grid is 2π times each. */
+const TORUS_MAJOR = 0.62;
+const TORUS_MINOR = 0.25;
+const TORUS_MERIDIANS = 36;
+const TORUS_PARALLELS = 14;
+const TORUS_SEGMENTS = 48;
 /** Flying closer than this to a star with a step opens it. */
 export const OPEN_DISTANCE = 0.8;
 /** An opened star closes once the camera is this far from its hologram. */
@@ -244,7 +256,7 @@ export class CertificateScene {
   #turn = { x: 0.9, y: 0.3 };
   #visible = true;
   #frame: number | null = null;
-  #flight: { from: Vector3; to: Vector3; lookFrom: Vector3; lookTo: Vector3; start: number; done: () => void } | null = null;
+  #flight: { from: Vector3; to: Vector3; lookFrom: Vector3; lookTo: Vector3; start: number; done: () => void; durationMs: number } | null = null;
   #lookAt = new Vector3();
   /** Free flight: the camera's heading (yaw, pitch), set from where it looks when flying starts. */
   #free = false;
@@ -254,6 +266,14 @@ export class CertificateScene {
   #lastTick = 0;
   /** A star just closed (or flown to) doesn't open again until the camera has moved off from it. */
   #resting: number | null = null;
+  /** The torus being glued (the tour's torus stop): when it started, or null. */
+  #glue: { start: number } | null = null;
+  /** The torus turns from here (so it doesn't jump when gluing ends). */
+  #spinStart = performance.now();
+  /** Whether the ring, its marks and the link show (hidden while the torus is the only subject). */
+  #ringShown = true;
+  /** Bumped by every new tour stop, so a chain of flights from an earlier stop stops. */
+  #tourToken = 0;
   #startTime = performance.now();
   #judging = { frames: 0, totalMs: 0, last: 0 };
 
@@ -353,7 +373,7 @@ export class CertificateScene {
     this.#scene.add(this.#constellation);
 
     // ── an opened star: the holographic torus, and Q's orbit beside it, linked to the next star ──
-    const torusGeometry = this.#torusGridGeometry(0.62, 0.25, 36, 14);
+    const torusGeometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(this.#gluedGrid(1, 1), 3));
     const torusMaterial = new LineBasicMaterial({ color: HOLOGRAM_COLOUR.clone().multiplyScalar(0.9), transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false });
     this.#torus = new LineSegments(torusGeometry, torusMaterial);
     this.#torus.position.set(-1.05, 0, 0);
@@ -403,20 +423,28 @@ export class CertificateScene {
     this.select(0);
   }
 
-  /** A torus made only of its grid lines, meridians and parallels: the hologram look. */
-  #torusGridGeometry(major: number, minor: number, meridians: number, parallels: number): BufferGeometry {
+  /**
+   * How every elliptic curve over the complex numbers is built, drawn as grid lines:
+   * a flat parallelogram (a slight shear at the start) whose opposite edges are glued.
+   * `roll` from 0 to 1 joins one pair of edges into a tube; `bend` from 0 to 1 brings
+   * the tube round to join the other pair. At (1, 1) it's the finished torus, the same
+   * picture at every step. The flat grid is 2π·TORUS_MAJOR by 2π·TORUS_MINOR, so
+   * rolling and bending never stretch it: what's shown is the gluing, not the curve's
+   * own geometry.
+   */
+  #gluedGrid(roll: number, bend: number): number[] {
+    const sizes = { major: TORUS_MAJOR, minor: TORUS_MINOR };
+    const point = (u: number, v: number) => gluedPoint(u, v, roll, bend, sizes);
     const vertices: number[] = [];
-    const point = (u: number, v: number) => [(major + minor * Math.cos(v)) * Math.cos(u), minor * Math.sin(v), (major + minor * Math.cos(v)) * Math.sin(u)];
-    const segments = 48;
-    for (let m = 0; m < meridians; m++) {
-      const u = (m / meridians) * Math.PI * 2;
-      for (let s = 0; s < segments; s++) vertices.push(...point(u, (s / segments) * Math.PI * 2), ...point(u, ((s + 1) / segments) * Math.PI * 2));
+    for (let m = 0; m < TORUS_MERIDIANS; m++) {
+      const u = m / TORUS_MERIDIANS;
+      for (let step = 0; step < TORUS_SEGMENTS; step++) vertices.push(...point(u, step / TORUS_SEGMENTS), ...point(u, (step + 1) / TORUS_SEGMENTS));
     }
-    for (let p = 0; p < parallels; p++) {
-      const v = (p / parallels) * Math.PI * 2;
-      for (let s = 0; s < segments * 2; s++) vertices.push(...point((s / (segments * 2)) * Math.PI * 2, v), ...point(((s + 1) / (segments * 2)) * Math.PI * 2, v));
+    for (let p = 0; p < TORUS_PARALLELS; p++) {
+      const v = p / TORUS_PARALLELS;
+      for (let step = 0; step < TORUS_SEGMENTS * 2; step++) vertices.push(...point(step / (TORUS_SEGMENTS * 2), v), ...point((step + 1) / (TORUS_SEGMENTS * 2), v));
     }
-    return new BufferGeometry().setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    return vertices;
   }
 
   #selectionTexture(): CanvasTexture {
@@ -547,6 +575,7 @@ export class CertificateScene {
   }
 
   #open(): void {
+    this.#spinStart = performance.now();
     // the hologram floats above its star and towards the viewer, and the star dims while it's open
     this.#hologram.position.copy(this.#positions[this.#selected]).add(new Vector3(0, 1.5, 2.2));
     this.#dimOpenedStar(true);
@@ -700,6 +729,115 @@ export class CertificateScene {
     this.#selection.scale.setScalar((marked.geometry as SphereGeometry).parameters.radius * 7);
   }
 
+  #showRing(shown: boolean): void {
+    this.#ringShown = shown;
+    this.#ring.visible = shown;
+    this.#ringMarks.identity.visible = shown;
+    this.#ringMarks.q.visible = shown;
+    this.#link.visible = shown && this.#view === "step";
+  }
+
+  /** Puts the torus back as it is when finished (after a tour's gluing, or when leaving it). */
+  #finishTorus(): void {
+    if (!this.#glue) return;
+    this.#glue = null;
+    const position = this.#torus.geometry.getAttribute("position") as BufferAttribute;
+    position.array.set(this.#gluedGrid(1, 1));
+    position.needsUpdate = true;
+    this.#torus.geometry.computeBoundingSphere();
+  }
+
+  /** Frames a point in the hologram, far enough back to see a box of the given half-sizes. */
+  #framing(centre: Vector3, halfWidth: number, halfHeight: number): { position: Vector3; target: Vector3 } {
+    return { position: centre.clone().add(new Vector3(0, 0.2, this.#distanceFor(halfWidth, halfHeight))), target: centre };
+  }
+
+  /**
+   * The guided tour (lib/certificateTour.ts): each stop puts the camera somewhere and
+   * shows something. With reduced motion every flight is a cut, the descent goes
+   * straight to the end, and the torus is shown finished, without the gluing.
+   */
+  showTourStop(view: TourView): void {
+    const token = ++this.#tourToken;
+    this.#input = { forward: 0, right: 0, up: 0 };
+    this.#finishTorus();
+    const openStep = (index: number) => {
+      if (this.#view === "step" && this.#selected === index) return;
+      if (this.#view === "step") this.#close();
+      this.select(index);
+      this.#open();
+    };
+    switch (view.kind) {
+      case "overview":
+        this.#showRing(true);
+        this.zoomOut();
+        return;
+      case "star":
+        this.#showRing(true);
+        this.flyToStar(view.index);
+        return;
+      case "torus": {
+        openStep(view.index);
+        this.#showRing(false);
+        const centre = this.#torus.getWorldPosition(new Vector3());
+        const { position, target } = this.#framing(centre, Math.PI * TORUS_MAJOR + 0.3, 1.1);
+        this.#fly(position, target, () => {
+          if (token !== this.#tourToken || this.#options.reducedMotion) return;
+          this.#glue = { start: performance.now() };
+          this.#requestFrame();
+        });
+        return;
+      }
+      case "ring": {
+        openStep(view.index);
+        this.#showRing(true);
+        const { position, target } = this.#framing(this.#ring.getWorldPosition(new Vector3()), 1.1, 1.0);
+        this.#fly(position, target);
+        return;
+      }
+      case "check": {
+        openStep(view.index);
+        this.#showRing(true);
+        const { position, target } = this.#stepCamera();
+        this.#fly(position, target);
+        return;
+      }
+      case "link": {
+        openStep(view.index);
+        this.#showRing(true);
+        const ring = this.#ring.getWorldPosition(new Vector3());
+        const next = this.#positions[view.index + 1];
+        const centre = ring.clone().lerp(next, 0.5);
+        const { position, target } = this.#framing(centre, Math.abs(ring.x - next.x) / 2 + 1.2, Math.abs(ring.y - next.y) / 2 + 1.0);
+        this.#fly(position, target);
+        return;
+      }
+      case "descend": {
+        this.#showRing(true);
+        if (this.#view === "step") this.#close();
+        const last = this.#positions.length - 1;
+        const above = (index: number) => this.#positions[index].clone().add(new Vector3(0, 1.1, 2.4));
+        if (this.#options.reducedMotion) {
+          this.select(last);
+          this.#fly(above(last), this.#positions[last].clone());
+          return;
+        }
+        const leg = (index: number) => {
+          if (token !== this.#tourToken) return;
+          this.select(index);
+          if (index < last) this.#fly(above(index), this.#positions[index].clone(), () => leg(index + 1), index === 0 ? FLIGHT_MS : DESCENT_LEG_MS);
+          else this.#fly(above(index), this.#positions[index].clone(), () => undefined, DESCENT_LEG_MS);
+        };
+        leg(0);
+        return;
+      }
+      case "last":
+        this.#showRing(true);
+        this.flyToStar(this.#positions.length - 1);
+        return;
+    }
+  }
+
   /** The trail from the ring (Q's orbit) to the next star down: Q's order q is that number. */
   #aimLink(): void {
     const from = this.#hologram.position.clone().add(new Vector3(1.05, -0.62, 0));
@@ -726,23 +864,24 @@ export class CertificateScene {
   }
 
   /** The camera flies (eased) to a new place, or with reduced motion cuts straight there. */
-  #fly(to: Vector3, lookTo: Vector3): void {
+  #fly(to: Vector3, lookTo: Vector3, done: () => void = () => undefined, durationMs = FLIGHT_MS): void {
     this.#free = false;
     if (this.#options.reducedMotion) {
       this.#camera.position.copy(to);
       this.#lookAt.copy(lookTo);
       this.#camera.lookAt(lookTo);
       this.render();
+      done();
       return;
     }
-    this.#flight = { from: this.#camera.position.clone(), to, lookFrom: this.#lookAt.clone(), lookTo, start: performance.now(), done: () => undefined };
+    this.#flight = { from: this.#camera.position.clone(), to, lookFrom: this.#lookAt.clone(), lookTo, start: performance.now(), done, durationMs };
     this.#requestFrame();
   }
 
   /** Whether anything moves: a flight, keys held, or (with motion allowed) an opened star's torus, ring and trails. */
   #moving(): boolean {
     const flying = this.#input.forward !== 0 || this.#input.right !== 0 || this.#input.up !== 0;
-    return this.#flight !== null || flying || (this.#view === "step" && !this.#options.reducedMotion);
+    return this.#flight !== null || flying || this.#glue !== null || (this.#view === "step" && !this.#options.reducedMotion);
   }
 
   #requestFrame(): void {
@@ -763,7 +902,7 @@ export class CertificateScene {
     }
     this.#lastTick = now;
     if (this.#flight) {
-      const t = Math.min(1, (now - this.#flight.start) / FLIGHT_MS);
+      const t = Math.min(1, (now - this.#flight.start) / this.#flight.durationMs);
       const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
       this.#camera.position.lerpVectors(this.#flight.from, this.#flight.to, eased);
       this.#lookAt.lerpVectors(this.#flight.lookFrom, this.#flight.lookTo, eased);
@@ -798,6 +937,7 @@ export class CertificateScene {
         labels.push({ key: `digits-${digits}`, text: `${digits} digits`, point: new Vector3(CHAIN_HALF_WIDTH + 0.4, this.#heightOf(digits) + 0.12, -WINDING_DEPTH - 0.6), side: "left" });
       return labels;
     }
+    if (!this.#ringShown) return [];
     return [
       { key: "identity", text: "O", point: this.#ringMarks.identity.getWorldPosition(new Vector3()).add(new Vector3(0, 0.12, 0)), side: "above" },
       { key: "q", text: "Q", point: this.#ringMarks.q.getWorldPosition(new Vector3()).add(new Vector3(0.1, 0.02, 0)), side: "right" },
@@ -810,7 +950,22 @@ export class CertificateScene {
     const seconds = (now - this.#startTime) / 1000;
     const animate = !this.#options.reducedMotion && this.#view === "step";
     this.#trail.uniforms.time.value = animate ? seconds : 0;
-    this.#torus.rotation.set(this.#turn.x, this.#turn.y + (animate ? seconds * 0.25 : 0), 0);
+    if (this.#glue) {
+      // held flat, rolled into a tube, bent round into the torus, turning to its usual tilt as it closes
+      const t = Math.min(1, (now - this.#glue.start) / GLUE_MS);
+      const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      const roll = ease((t - 0.12) / 0.38);
+      const bend = ease((t - 0.55) / 0.35);
+      const position = this.#torus.geometry.getAttribute("position") as BufferAttribute;
+      position.array.set(this.#gluedGrid(roll, bend));
+      position.needsUpdate = true;
+      this.#torus.geometry.computeBoundingSphere();
+      this.#torus.rotation.set(this.#turn.x * bend, this.#turn.y * bend, 0);
+      if (t >= 1) {
+        this.#glue = null;
+        this.#spinStart = now;
+      }
+    } else this.#torus.rotation.set(this.#turn.x, this.#turn.y + (animate ? ((now - this.#spinStart) / 1000) * 0.25 : 0), 0);
     this.#ring.rotation.z = animate ? -seconds * 0.12 : 0; // the particles drift round their loop
     // Close up, a glow would fill the view (and the bloom would grey it out): each star's
     // glow shrinks and fades as the camera nears it, and the bloom weakens near any star,

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { shortNumber } from "@/lib/certificateCheck";
 import { chainStars, digitAxisTop, initialQuality, starDescription, type SceneQuality } from "@/lib/certificateChart";
+import { tourStops } from "@/lib/certificateTour";
 import { SOFTWARE_RENDERER_NAMES } from "@/lib/gpuAdapter";
 import { formatWholeNumber } from "@/lib/formatNumber";
 import type { CertificateStep } from "@/lib/primes/primalityCertificate";
@@ -11,6 +12,8 @@ import styles from "./CertificateExplorer.module.scss";
 
 interface Props {
   steps: CertificateStep[];
+  /** How the tour names the prime, e.g. "2⁶⁰⁷ − 1". */
+  primeName: string;
   /** The static chart, built into the HTML: shown until the 3D view is ready, and instead of it without WebGL. */
   children: ReactNode;
 }
@@ -51,8 +54,20 @@ interface Label {
  * the keyboard do everything (← → choose, Enter zooms in; in a step, ← → ↑ ↓ turn
  * the torus); what's chosen is said in words, for everyone and for screen readers.
  */
-export function CertificateExplorer({ steps, children }: Props) {
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+function subscribeToReducedMotion(onChange: () => void): () => void {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** How long the tour, playing, stays at a stop: the torus's gluing and the descent take longer. */
+const TOUR_STOP_MS: Partial<Record<string, number>> = { torus: 12_000, descend: 11_000 };
+const TOUR_DEFAULT_STOP_MS = 8_000;
+
+export function CertificateExplorer({ steps, primeName, children }: Props) {
   const stars = chainStars(steps);
+  const stops = tourStops(stars, primeName);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<CertificateScene | null>(null);
@@ -151,6 +166,25 @@ export function CertificateExplorer({ steps, children }: Props) {
   const zoomOut = () => sceneRef.current?.zoomOut();
   const turn = (dx: number, dy: number) => sceneRef.current?.rotate(dx, dy);
 
+  // ── the guided tour: starts paused (only on request), one stop at a time ──
+  const [tour, setTour] = useState<{ index: number; playing: boolean } | null>(null);
+  const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches, () => false);
+  const tourIndex = tour?.index ?? null;
+  useEffect(() => {
+    if (tourIndex !== null) sceneRef.current?.showTourStop(stops[tourIndex].view);
+    // stops come from the page's certificate, fixed for the page's life
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourIndex]);
+  // playing stops at the last stop: the reader takes over from there
+  const playing = tour !== null && tour.playing && tour.index < stops.length - 1;
+  useEffect(() => {
+    if (!tour || !playing) return;
+    const timer = setTimeout(() => setTour({ index: tour.index + 1, playing: true }), TOUR_STOP_MS[stops[tour.index].view.kind] ?? TOUR_DEFAULT_STOP_MS);
+    return () => clearTimeout(timer);
+  }, [tour, playing, stops]);
+  const startTour = () => setTour({ index: 0, playing: !reducedMotion }); // reduced motion: no autoplay
+  const endTour = () => setTour(null);
+
   // ── free flight by keyboard: keys held, as a direction; nothing moves once they're let go ──
   const held = useRef(new Set<string>());
   const MOVE_KEYS: Record<string, [keyof MoveInput, number]> = {
@@ -175,6 +209,7 @@ export function CertificateExplorer({ steps, children }: Props) {
     }
     if (!(key in MOVE_KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault(); // arrows and Space would scroll the page
+    endTour(); // flying your own way breaks off the tour, wherever it is
     held.current.add(key);
     sendInput();
   };
@@ -273,7 +308,10 @@ export function CertificateExplorer({ steps, children }: Props) {
       const before = Math.hypot(previous.x - other.x, previous.y - other.y);
       const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
       if (before > 0) sceneRef.current?.zoomBy(after / before); // spread to fly forward, pinch to fly back
-    } else if (moved.current > 4) sceneRef.current?.look(dx, dy);
+    } else if (moved.current > 4) {
+      endTour();
+      sceneRef.current?.look(dx, dy);
+    }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
   };
   const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -286,6 +324,7 @@ export function CertificateExplorer({ steps, children }: Props) {
   };
   const onWheel = (event: React.WheelEvent) => {
     if (!expanded) return; // inline, the wheel scrolls the page
+    endTour();
     sceneRef.current?.zoomBy(Math.exp(-event.deltaY * 0.0015));
   };
 
@@ -337,7 +376,24 @@ export function CertificateExplorer({ steps, children }: Props) {
           </div>
           <div className={styles.panel}>
             <div className={styles.controls}>
-              {view === "chain" ? (
+              {tour !== null ? (
+                <>
+                  {!reducedMotion && (
+                    <button type="button" className={styles.button} onClick={() => setTour({ index: tour.index, playing: !playing })} disabled={tour.index === stops.length - 1} data-testid="tour-play">
+                      {playing ? "Pause" : "Play"}
+                    </button>
+                  )}
+                  <button type="button" className={styles.button} onClick={() => setTour({ index: tour.index - 1, playing: false })} disabled={tour.index === 0}>
+                    Back
+                  </button>
+                  <button type="button" className={styles.button} onClick={() => setTour({ index: tour.index + 1, playing: false })} disabled={tour.index === stops.length - 1}>
+                    Next
+                  </button>
+                  <button type="button" className={styles.button} onClick={endTour}>
+                    Explore freely
+                  </button>
+                </>
+              ) : view === "chain" ? (
                 <>
                   <button type="button" className={styles.button} onClick={() => flyTo(selected - 1)} disabled={selected === 0} aria-label="Previous star">
                     ←
@@ -368,19 +424,35 @@ export function CertificateExplorer({ steps, children }: Props) {
                   </button>
                 </>
               )}
+              {tour === null && (
+                <button type="button" className={`${styles.button} ${styles.primary}`} onClick={startTour} data-testid="tour-start">
+                  Take the tour
+                </button>
+              )}
               <button ref={expandButtonRef} type="button" className={styles.button} onClick={expand} hidden={expanded} data-testid="certificate-expand">
                 Full window
               </button>
             </div>
-            <p className={styles.hint}>
+            <p className={styles.hint} hidden={tour !== null}>
               {expanded
                 ? "Drag to look around. W A S D or the arrow keys fly, Q and E sink and rise, and the wheel or a pinch flies forward and back. Fly up to a star to open its step."
                 : "Drag to look around (with a mouse). Click into the view, then W A S D or the arrow keys fly, and Q and E sink and rise. Fly up to a star to open its step."}
             </p>
             <p className={styles.described} role="status" data-testid="certificate-described">
-              {view === "chain" ? starDescription(star, stars.length) : `Step ${selected + 1} of ${steps.length}.`}
+              {tour !== null ? (
+                <>
+                  <span className={styles.tourStop}>
+                    {tour.index + 1} of {stops.length}: {stops[tour.index].title}.
+                  </span>{" "}
+                  <span data-testid="tour-caption">{stops[tour.index].caption}</span>
+                </>
+              ) : view === "chain" ? (
+                starDescription(star, stars.length)
+              ) : (
+                `Step ${selected + 1} of ${steps.length}.`
+              )}
             </p>
-            {view === "step" && step && (
+            {view === "step" && step && (tour === null || ["check", "link"].includes(stops[tour.index].view.kind)) && (
               <>
                 <dl className={styles.stepFacts} data-testid="certificate-step-facts">
                   <dt>N</dt>

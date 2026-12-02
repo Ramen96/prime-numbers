@@ -189,6 +189,77 @@ test.describe("the certificate view on /how-it-works", () => {
     await expect(expandButton).toBeFocused();
   });
 
+  test("the tour, in words, is in the built HTML: all nine stops, with the torus caption's honest wording", async ({ request }) => {
+    const html = (await (await request.get("/how-it-works")).text()).replaceAll("<!-- -->", "");
+    const words = html.slice(html.indexOf('data-testid="tour-in-words"'), html.indexOf("</details>", html.indexOf('data-testid="tour-in-words"')));
+    expect(words).toContain("The tour, in words");
+    expect(words.match(/<li>/g)).toHaveLength(9);
+    expect(words).toContain("The 3D donut is a picture of that gluing, not the curve’s exact geometry, and Q isn’t on it.");
+    expect(words).toContain("Here q has 178 digits, far more than (N^¼ + 1)², which has 92.");
+  });
+
+  test("the tour: starts only when asked, steps with Back and Next, shows the step's numbers at the check, and Explore freely ends it", async ({ page }) => {
+    await openTheView(page);
+    const caption = page.getByTestId("certificate-described");
+    await expect(page.getByTestId("tour-play")).toHaveCount(0); // nothing runs until asked
+    await page.getByTestId("tour-start").click();
+    await expect(caption).toContainText("1 of 9: The constellation.");
+    await expect(page.getByTestId("tour-play")).toHaveText("Pause");
+    await page.getByTestId("tour-play").click();
+    await expect(page.getByTestId("tour-play")).toHaveText("Play");
+    for (let stop = 2; stop <= 5; stop++) await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(caption).toContainText("5 of 9: The check. Here q has 178 digits, far more than (N^¼ + 1)², which has 92.");
+    await expect(page.getByTestId("certificate-step-facts")).toContainText("(178 digits)");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(caption).toContainText("4 of 9: Q and its order.");
+    await page.getByRole("button", { name: "Explore freely" }).click();
+    await expect(page.getByTestId("tour-start")).toBeVisible();
+    await expect(caption).not.toContainText("of 9:");
+  });
+
+  test("flying your own way breaks off the tour", async ({ page }) => {
+    await openTheView(page);
+    await page.getByTestId("tour-start").click();
+    await page.getByTestId("certificate-stage").focus();
+    await page.keyboard.press("w");
+    await expect(page.getByTestId("tour-start")).toBeVisible();
+  });
+
+  test("playing, the tour moves on by itself", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "slow: once is enough");
+    test.setTimeout(30_000);
+    await openTheView(page);
+    await page.getByTestId("tour-start").click();
+    await expect(page.getByTestId("certificate-described")).toContainText("2 of 9: The first star.", { timeout: 12_000 });
+  });
+
+  test("with reduced motion, the tour doesn't play by itself, and the torus is shown finished, without the gluing", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      const original = window.requestAnimationFrame.bind(window);
+      (window as unknown as { frames: number }).frames = 0;
+      window.requestAnimationFrame = (callback) => {
+        (window as unknown as { frames: number }).frames++;
+        return original(callback);
+      };
+    });
+    test.setTimeout(45_000);
+    await openTheView(page);
+    await page.getByTestId("tour-start").click();
+    await expect(page.getByTestId("tour-play")).toHaveCount(0);
+    // left alone for longer than a stop lasts, it stays put: no autoplay (Next would pause it anyway, so wait first)
+    await page.waitForTimeout(9_000);
+    await expect(page.getByTestId("certificate-described")).toContainText("1 of 9:");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByTestId("certificate-described")).toContainText("3 of 9: What an elliptic curve is.");
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => (window as unknown as { frames: number }).frames);
+    await page.waitForTimeout(1500);
+    // the gluing would ask for a frame on every one of its 5 seconds' frames; a few may come from elsewhere
+    expect(await page.evaluate(() => (window as unknown as { frames: number }).frames) - before).toBeLessThan(5);
+  });
+
   for (const width of [320, 280]) {
     test(`nothing scrolls sideways at ${width} px, inline or full window, and every control is 44 px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });

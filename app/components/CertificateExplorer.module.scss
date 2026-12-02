@@ -198,3 +198,16 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+.primary {
+  border-color: var(--heat-text);
+  font-weight: 600;
+}
+
+.tourStop {
+  font-weight: 600;
+}
+
+.hint[hidden] {
+  display: none;
+}
