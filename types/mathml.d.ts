@@ -24,6 +24,7 @@ declare module "react" {
       msubsup: MathMLProps;
       mfrac: MathMLProps;
       msqrt: MathMLProps;
+      munder: MathMLProps;
       munderover: MathMLProps;
       mspace: MathMLProps;
     }

@@ -13,6 +13,7 @@ const PAGES = [
   { path: "/what-is-a-prime-number", linkName: "What is a prime?" },
   { path: "/how-to-tell-if-a-number-is-prime", linkName: "Checking by hand" },
   { path: "/mersenne-primes", linkName: "Mersenne primes" },
+  { path: "/riemann-hypothesis", linkName: "Riemann" },
   { path: "/fun-facts", linkName: "Fun facts" },
   { path: "/how-it-works", linkName: "How it works" },
   { path: "/about", linkName: "About" },

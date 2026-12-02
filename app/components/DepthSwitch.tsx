@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import {
   DEFAULT_DEPTH,
   DEPTH_LEVELS,
@@ -9,7 +9,8 @@ import {
   initialDepth,
   urlWithDepth,
   type DepthLevel,
-} from "@/lib/howItWorksDepth";
+  savedDepthFrom,
+} from "@/lib/readingDepth";
 
 /** Opens every section's levels up to `level` and closes the rest (DepthSection.tsx). */
 function openTo(level: DepthLevel): void {
@@ -19,7 +20,7 @@ function openTo(level: DepthLevel): void {
 
 function savedDepth(): string | null {
   try {
-    return window.localStorage.getItem(DEPTH_STORAGE_KEY);
+    return savedDepthFrom(window.localStorage);
   } catch {
     return null; // storage blocked: the default
   }
@@ -42,23 +43,30 @@ function revealAnchor(): void {
 const subscribeToNothing = () => () => {};
 
 /**
- * How deep every section of /how-it-works opens: a radio group of the four
+ * How deep every section of a layered page opens: a radio group of the four
  * levels. Choosing one opens and closes every section's levels to match, says
  * so to screen readers, keeps it in ?level= (so it can be shared) and remembers
- * it in this browser. A ?level= link applies to that visit only. Each section's
- * levels still open and close on their own. Without JavaScript the switch could
+ * it in this browser, for every layered page. A ?level= link applies to that
+ * visit only. Each section's levels still open and close on their own. Without JavaScript the switch could
  * do nothing, so it stays hidden; the inline script (APPLY_DEPTH_SCRIPT) shows it.
  */
 export function DepthSwitch() {
   const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const [announcement, setAnnouncement] = useState("");
 
-  useEffect(() => {
-    // the inline script has opened the levels already; mark the reader's level as chosen
+  // Before the browser paints: open every section to the reader's level. On a first
+  // load the inline script (ApplyDepthScript) has done it already; after a
+  // navigation inside the site there was no script, so this is what does it.
+  useLayoutEffect(() => {
     const level = initialDepth(window.location.search, savedDepth());
+    openTo(level);
+    // an #anchor set before this ran (the browser may already have opened its levels) stays open
+    revealAnchor();
     const choice = document.querySelector<HTMLInputElement>(`#depth-switch input[value="${level}"]`);
     if (choice) choice.checked = true;
-    revealAnchor();
+  }, []);
+
+  useEffect(() => {
     window.addEventListener("hashchange", revealAnchor);
     return () => window.removeEventListener("hashchange", revealAnchor);
   }, []);

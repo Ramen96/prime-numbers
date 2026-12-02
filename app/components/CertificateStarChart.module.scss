@@ -1,0 +1,44 @@
+// The static star chart of a certificate chain (CertificateStarChart.tsx).
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+  aspect-ratio: 400 / 200; // fixed, so nothing shifts while the page loads
+  margin: 1rem 0 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in oklch, var(--foreground) 4%, var(--background));
+}
+
+.axes text {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  stroke: color-mix(in oklch, var(--foreground) 8%, transparent);
+  stroke-width: 1;
+}
+
+// each number to the next one down: strong enough to follow in light mode, quieter in dark
+.link {
+  fill: none;
+  stroke: color-mix(in oklch, var(--foreground) 55%, var(--background));
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+
+  @media (prefers-color-scheme: dark) {
+    stroke: color-mix(in oklch, var(--foreground) 40%, var(--background));
+  }
+}
+
+.star {
+  fill: var(--foreground);
+}
+
+// the last q: proven by Miller–Rabin, not by a curve
+.lastStar {
+  fill: var(--heat-text);
+}

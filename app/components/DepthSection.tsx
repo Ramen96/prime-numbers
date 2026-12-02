@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DEFAULT_DEPTH, depthName, type DepthLevel } from "@/lib/howItWorksDepth";
+import { DEFAULT_DEPTH, depthName, type DepthLevel } from "@/lib/readingDepth";
 import styles from "./DepthSection.module.scss";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 }
 
 /**
- * One section of /how-it-works in layered depth (lib/howItWorksDepth.ts): its
+ * One section of a layered page (/how-it-works, /riemann-hypothesis) in layered depth (lib/readingDepth.ts): its
  * heading and basics, then each deeper level in a <details> nested in the one
  * before, so opening a level shows the next one's toggle. Every level is in the
  * HTML, open up to the default depth; DepthSwitch (and an inline script before

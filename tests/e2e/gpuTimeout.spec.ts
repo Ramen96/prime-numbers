@@ -10,10 +10,10 @@ import { expect, GPU_RESULTS_NEVER_COME_BACK, test } from "./hardwareGpuStandIn"
 
 test.use({ furtherWorkerPatch: GPU_RESULTS_NEVER_COME_BACK });
 
-test("a 140-digit proof isn't left waiting: after the timeout it finishes on the CPU, and the GPU stays off", async ({ page }) => {
+test("a 165-digit proof isn't left waiting: after the timeout it finishes on the CPU, and the GPU stays off", async ({ page }) => {
   const errors = collectErrors(page);
   const states = await watchStripping(page);
-  const prime = nextPrimeAfter(10n ** 139n);
+  const prime = nextPrimeAfter(10n ** 164n);
   await page.goto(`/is-prime?n=${prime}`);
   await page.getByRole("button", { name: "Prove it" }).click();
   await expect(page.getByTestId("prime-check-headline")).toContainText("is prime.", { timeout: 60_000 });

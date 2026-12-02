@@ -39,6 +39,7 @@ const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/what-is-a-prime-number", label: "What is a prime?" },
       { href: "/how-to-tell-if-a-number-is-prime", label: "Checking by hand" },
       { href: "/mersenne-primes", label: "Mersenne primes" },
+      { href: "/riemann-hypothesis", label: "Riemann" },
       { href: "/fun-facts", label: "Fun facts" },
     ],
   },

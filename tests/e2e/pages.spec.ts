@@ -232,6 +232,7 @@ test("sitemap.xml lists every page", async ({ request }) => {
     "https://everyprimenumber.com/what-is-a-prime-number",
     "https://everyprimenumber.com/how-to-tell-if-a-number-is-prime",
     "https://everyprimenumber.com/mersenne-primes",
+    "https://everyprimenumber.com/riemann-hypothesis",
   ]) {
     expect(sitemapXml).toContain(`<loc>${pageUrl}</loc>`);
   }

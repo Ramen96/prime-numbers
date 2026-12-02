@@ -149,8 +149,9 @@ export default function FunFactsPage() {
       <h3 id="riemann-hypothesis">The Riemann hypothesis and how far li(x) can be off</h3>
       <p>
         The site leans on li(x) being close to π(x). How close is it guaranteed to be? That
-        depends on the most famous unsolved problem in mathematics. If the Riemann hypothesis is
-        true, then for every x ≥ 2,657:
+        depends on the Riemann hypothesis, for 167 years the most famous unsolved problem in
+        mathematics. In November 2026 a proof was announced and checked by computer; it hasn’t
+        been refereed yet. If the Riemann hypothesis is true, then for every x ≥ 2,657:
       </p>
       <math display="block">
         <mo>|</mo>
@@ -182,10 +183,12 @@ export default function FunFactsPage() {
       </math>
       <p>
         That bound is Lowell Schoenfeld’s (1976). At a trillion it allows an error of about 1.1
-        million; the real error is 38,263. Without the Riemann hypothesis, the proven bounds are
-        much weaker. One more twist: li(x) is bigger than π(x) for every x anyone has checked,
-        but J. E. Littlewood proved in 1914 that the two swap places infinitely often. The
-        first swap is somewhere far beyond anything a computer could reach by counting.
+        million; the real error is 38,263. Without the hypothesis, the bound is proven from 2,657
+        to 1.101 × 10²⁶, using a computer check of the first zeros.{" "}
+        <Link href="/riemann-hypothesis">More on the hypothesis, the proof and the bound →</Link>{" "}
+        One more twist: li(x) is bigger than π(x) for every x anyone has checked, but J. E.
+        Littlewood proved in 1914 that the two swap places infinitely often. The first swap is
+        somewhere far beyond anything a computer could reach by counting.
       </p>
 
       <h2 id="numbers-that-fool-primality-tests">Numbers that fool primality tests</h2>

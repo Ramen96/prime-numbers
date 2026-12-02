@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// /how-it-works in layered depth (lib/howItWorksDepth.ts, DepthSection.tsx,
+// /how-it-works in layered depth (lib/readingDepth.ts, DepthSection.tsx,
 // DepthSwitch.tsx): every level in the HTML, A bit deeper by default, a switch
 // that opens every section to a level, single sections opening on their own,
 // ?level= links, a remembered choice, anchors into deeper levels, and no
@@ -9,17 +9,17 @@ import { expect, test, type Page } from "@playwright/test";
 const LEVEL_NAMES = ["The basics", "A bit deeper", "Under the hood", "Turtles all the way down"];
 /** Every section and its deepest level, as built. */
 const SECTION_DEPTHS: Record<string, number> = {
-  "what-is-a-prime-number": 3,
-  "sieve-of-eratosthenes": 2,
+  "what-is-a-prime-number": 4,
+  "sieve-of-eratosthenes": 3,
   "segmented-sieve": 4,
-  "constant-memory-infinite-scroll": 3,
+  "constant-memory-infinite-scroll": 4,
   "how-many-primes-below-x": 4,
   "javascript-number-limit": 4,
-  "proving-huge-primes": 3,
-  "independent-checks": 2,
+  "proving-huge-primes": 4,
+  "independent-checks": 4,
   "gpu-proofs": 4,
-  "displaying-long-primes": 2,
-  "measuring-speed": 3,
+  "displaying-long-primes": 4,
+  "measuring-speed": 4,
 };
 /** Ids that were sections before the layering, now inside merged ones: links to them must still land. */
 const MOVED_ANCHORS = ["why-check-up-to-square-root", "ramanujan-series", "estimated-positions", "numbers-bigger-than-64-bits"];
@@ -110,7 +110,7 @@ test.describe("/how-it-works in layered depth", () => {
     await page.goto("/how-it-works?level=4");
     expect(await openLevels(page)).toEqual(expectedAt(4));
     await expect(page.getByRole("radio", { name: "Turtles all the way down" })).toBeChecked();
-    expect(await page.evaluate(() => localStorage.getItem("everyPrimeNumber.howItWorksDepth"))).toBeNull(); // a link isn't a choice
+    expect(await page.evaluate(() => localStorage.getItem("everyPrimeNumber.readingDepth"))).toBeNull(); // a link isn't a choice
 
     await toggle(page, "proving-huge-primes", 3).click(); // a section's own toggle, not the switch
     await page.getByRole("group", { name: "How deep" }).getByText("The basics", { exact: true }).click();
@@ -132,6 +132,8 @@ test.describe("/how-it-works in layered depth", () => {
     expect((await openLevels(page))["javascript-number-limit"]).toEqual([true, true, true]);
     // following an anchor on the page does the same
     await page.goto("/how-it-works?level=1");
+    // a hash set before Next's router starts is dropped: it rewrites the address (and history.state) as it starts
+    await page.waitForFunction(() => (window.history.state as { __NA?: boolean } | null)?.__NA === true);
     await page.evaluate(() => (window.location.hash = "ramanujan-series"));
     await expect(page.locator('[id="ramanujan-series"]')).toBeInViewport();
     for (const id of MOVED_ANCHORS) {
@@ -142,7 +144,8 @@ test.describe("/how-it-works in layered depth", () => {
 
   test("keyboard and screen readers: the switch is a radio group, and every toggle names its section", async ({ page }) => {
     await page.goto("/how-it-works");
-    const toggles = page.locator("summary");
+    // the depth toggles only (the certificate in the proofs section has a <summary> per step too)
+    const toggles = page.locator("details[data-depth] > summary");
     expect(await toggles.count()).toBe(Object.values(SECTION_DEPTHS).reduce((sum, deepest) => sum + deepest - 1, 0));
     await expect(page.getByRole("group", { name: "How deep" })).toBeVisible();
     // a toggle's name: its level, then its section (the section's name for screen readers only)
@@ -155,9 +158,9 @@ test.describe("/how-it-works in layered depth", () => {
     // a toggle opens with the keyboard
     await toggle(page, "sieve-of-eratosthenes", 2).focus();
     await page.keyboard.press("Enter");
-    expect((await openLevels(page))["sieve-of-eratosthenes"]).toEqual([false]);
+    expect((await openLevels(page))["sieve-of-eratosthenes"]).toEqual([false, true]); // closed (what’s inside keeps its own state)
     // every toggle and choice on screen is at least 44 px tall
-    const heights = await page.locator("summary, #depth-switch label").evaluateAll((elements) =>
+    const heights = await page.locator("details[data-depth] > summary, #depth-switch label").evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().height).filter((height) => height > 0),
     );
     expect(heights.length).toBeGreaterThan(10);
@@ -166,6 +169,7 @@ test.describe("/how-it-works in layered depth", () => {
 
   test("a saved depth is applied before the first paint: nothing shifts as the page loads", async ({ page }) => {
     await page.addInitScript(() => {
+      // the key /how-it-works used before the depth was shared: still read
       localStorage.setItem("everyPrimeNumber.howItWorksDepth", "4");
       (window as unknown as { shifts: number }).shifts = 0;
       new PerformanceObserver((list) => {
@@ -177,6 +181,28 @@ test.describe("/how-it-works in layered depth", () => {
     expect(await openLevels(page)).toEqual(expectedAt(4));
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBeLessThan(0.01);
+  });
+
+  test("reached by a link inside the site, every layered page opens to the saved depth, with no console errors", async ({ page }, testInfo) => {
+    // after a client-side navigation no inline script runs (React never runs scripts it creates): DepthSwitch applies the depth
+    const errors: string[] = [];
+    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    await page.goto("/about");
+    await page.evaluate(() => localStorage.setItem("everyPrimeNumber.readingDepth", "4"));
+    const nav = testInfo.project.name === "phone" ? null : page.getByTestId("site-nav-list");
+    for (const [linkName, path] of [["How it works", "/how-it-works"], ["Riemann", "/riemann-hypothesis"]] as const) {
+      if (nav) await nav.getByRole("link", { name: linkName }).click();
+      else {
+        await page.getByRole("button", { name: /menu/i }).click();
+        await page.getByTestId("site-menu").getByRole("link", { name: linkName }).click();
+      }
+      await page.waitForURL(`**${path}`);
+      await expect(page.getByRole("radio", { name: "Turtles all the way down" })).toBeChecked();
+      const levels = await page.evaluate(() => [...document.querySelectorAll<HTMLDetailsElement>("details[data-depth]")].map((details) => details.open));
+      expect(levels.length, path).toBeGreaterThan(0);
+      expect(levels.every(Boolean), path).toBe(true);
+    }
+    expect(errors).toEqual([]);
   });
 
   for (const width of [320, 280]) {

@@ -13,6 +13,8 @@ interface Props {
   steps: readonly CertificateStep[];
   /** The certificate checker is further down this same page (/random-prime), so “Check it yourself” stays here. */
   checkerOnThisPage?: boolean;
+  /** Its heading's level: 2 on a page of its own, 3 inside a section that has one (/how-it-works). */
+  headingLevel?: 2 | 3;
 }
 
 /** The certificate checker (CertificateCheck): one, on /random-prime. */
@@ -58,12 +60,13 @@ function useDownloadUrls(prime: bigint, steps: readonly CertificateStep[]) {
  * to the checker, before the steps so a long chain can't push them out of sight;
  * then the technical summary and one collapsible step per number in the chain.
  */
-export function CertificateSteps({ prime, steps, checkerOnThisPage = false }: Props) {
+export function CertificateSteps({ prime, steps, checkerOnThisPage = false, headingLevel = 2 }: Props) {
   const urls = useDownloadUrls(prime, steps);
   const last = steps.at(-1);
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div className="mt-6" data-testid="certificate">
-      <h2 className="mb-2 text-lg font-semibold">Its certificate</h2>
+      <Heading className="mb-2 text-lg font-semibold">Its certificate</Heading>
       <p className="mb-3" data-testid="certificate-explanation">
         This certificate is the proof, written out so you can check it. Each step shows that if a smaller number is
         prime, so is a bigger one, and the chain ends at a number small enough to settle directly. Finding the steps

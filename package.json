@@ -25,7 +25,8 @@
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "shiki": "^4.5.0"
+    "shiki": "^4.5.0",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -33,6 +34,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.187.0",
     "@typescript-eslint/eslint-plugin": "^8.72.2",
     "@typescript-eslint/parser": "^8.72.2",
     "@webgpu/types": "^0.1.74",

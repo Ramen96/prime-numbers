@@ -48,7 +48,7 @@ export interface BatchRequest extends RequestTags {
   /**
    * One prime wanted on its own (/random-prime), not a piece of the list: its
    * proof has no others to work while it waits for the GPU, so the GPU follows
-   * the rule for lone proofs (stripDepth.ts: only from 135 digits). The list never
+   * the rule for lone proofs (stripDepth.ts: only from 160 digits). The list never
    * sets it, so a list request is always the list's case, however few primes it
    * still has to prove (after a jump, or mostly cached).
    */

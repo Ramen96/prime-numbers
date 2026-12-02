@@ -87,7 +87,7 @@ describe("the prime checker's worker logic, on sieve.wasm", () => {
     };
     const withGpu: PrimeCheckEngine = { ...engine, stripping: new GpuStrippingControl(engine.proofSlots, async () => stripper) };
     const { checker, sent } = checkerOn(withGpu, { workPerRun: 8, betweenRuns: () => new Promise<void>((resolve) => setTimeout(resolve, 0)) });
-    // 80 digits: a lone proof below 135 digits doesn't use the GPU (stripDepth.ts), even when asked
+    // 80 digits: a lone proof below 160 digits doesn't use the GPU (stripDepth.ts), even when asked
     const small = nextPrimeAfter(10n ** 79n);
     await checker.handle({ type: "prove", id: 1, value: small, useGpu: true });
     assert.equal(calls, 0, "not stripped on the GPU");
@@ -96,7 +96,7 @@ describe("the prime checker's worker logic, on sieve.wasm", () => {
     assert.deepEqual(checkCertificate(small, smallAnswer.proof.steps), { valid: true });
     assert.deepEqual(sent.findLast((response) => response.type === "stripping"), { type: "stripping", id: 1, status: { state: "cpu" } });
 
-    const prime = nextPrimeAfter(10n ** 134n); // 135 digits: a lone proof that uses the GPU
+    const prime = nextPrimeAfter(10n ** 159n); // 160 digits: a lone proof that uses the GPU
     await checker.handle({ type: "prove", id: 2, value: prime, useGpu: true });
     const answer = answerOf(sent.at(-1));
     assert.ok(answer.kind === "prime" && answer.proof.by === "certificate");

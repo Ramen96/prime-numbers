@@ -18,3 +18,6 @@ export const PRIME_CHECK_WORKER_NAME = "prime-check";
 
 /** The GPU worker, started inside the prime or checker worker the first time a request asks for the GPU (remoteGpuStripper.ts). */
 export const GPU_STRIPPING_WORKER_NAME = "gpu-stripping";
+
+/** /riemann-hypothesis's prime-counting worker (usePrimeCount.ts), started when the chart comes into view. */
+export const PRIME_COUNT_WORKER_NAME = "prime-count";

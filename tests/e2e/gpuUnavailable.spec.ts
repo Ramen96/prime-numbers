@@ -10,7 +10,7 @@ test.describe("GPU stripping, without WebGPU", () => {
   test("asked for but unavailable: the CPU proves everything, and nothing breaks", async ({ page }) => {
     const errors = collectErrors(page);
     const states = await watchStripping(page);
-    const prime = nextPrimeAfter(10n ** 139n);
+    const prime = nextPrimeAfter(10n ** 164n);
     await page.goto(`/is-prime?n=${prime}`);
     await page.getByRole("button", { name: "Prove it" }).click();
     await expect(page.getByTestId("prime-check-headline")).toContainText("is prime.", { timeout: 60_000 });

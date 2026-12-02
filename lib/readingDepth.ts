@@ -1,7 +1,8 @@
-// How deep /how-it-works opens (CLAUDE.md, After completion 3e): four levels, each
-// section's basics always shown and its deeper levels in nested <details>. The
-// depth comes from ?level= (a shared link, for that visit), else the reader's
-// saved choice, else A bit deeper. Every level is in the HTML whatever the depth.
+// How deep the layered pages open (/how-it-works and /riemann-hypothesis; CLAUDE.md,
+// After completion 3e and 2d): four levels, each section's basics always shown and
+// its deeper levels in nested <details>. The depth comes from ?level= (a shared
+// link, for that visit), else the reader's saved choice, one for every layered page,
+// else A bit deeper. Every level is in the HTML whatever the depth.
 
 export const DEPTH_LEVELS = [
   { level: 1, name: "The basics" },
@@ -15,7 +16,15 @@ export type DepthLevel = (typeof DEPTH_LEVELS)[number]["level"];
 /** What the page opens to without a link or a saved choice, and without JavaScript. */
 export const DEFAULT_DEPTH: DepthLevel = 2;
 export const DEPTH_PARAMETER = "level";
-export const DEPTH_STORAGE_KEY = "everyPrimeNumber.howItWorksDepth";
+/** The reader's chosen depth, shared by every layered page. */
+export const DEPTH_STORAGE_KEY = "everyPrimeNumber.readingDepth";
+/** Where /how-it-works kept it before the second layered page: still read, never written. */
+export const LEGACY_DEPTH_STORAGE_KEY = "everyPrimeNumber.howItWorksDepth";
+
+/** The saved choice as stored: the shared key, else the one /how-it-works used before. */
+export function savedDepthFrom(storage: Pick<Storage, "getItem">): string | null {
+  return storage.getItem(DEPTH_STORAGE_KEY) ?? storage.getItem(LEGACY_DEPTH_STORAGE_KEY);
+}
 
 export function depthName(level: DepthLevel): string {
   return DEPTH_LEVELS[level - 1].name;
@@ -56,6 +65,7 @@ export const APPLY_DEPTH_SCRIPT = `(function () {
     if (!level) {
       try {
         var saved = localStorage.getItem(${JSON.stringify(DEPTH_STORAGE_KEY)});
+        if (saved === null) saved = localStorage.getItem(${JSON.stringify(LEGACY_DEPTH_STORAGE_KEY)});
         if (saved && /^[1-4]$/.test(saved)) level = Number(saved);
       } catch (error) {}
     }
