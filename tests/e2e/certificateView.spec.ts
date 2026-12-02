@@ -67,29 +67,72 @@ test.describe("the certificate view on /how-it-works", () => {
     expect(threeFetched()).toBe(false);
   });
 
-  test("the keyboard does everything: choose a number, zoom into its step, turn the torus, go back", async ({ page }) => {
+  test("buttons and the keyboard do everything: fly to a star, open its step, turn the torus, back to the overview", async ({ page }) => {
     await openTheView(page);
     const described = page.getByTestId("certificate-described");
     await expect(described).toHaveText("Number 1 of 20: N of step 1, 183 digits; its step points to a 178-digit q.");
-    await page.getByTestId("certificate-stage").focus();
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowRight");
+    await page.getByRole("button", { name: "Next star" }).click();
+    await page.getByRole("button", { name: "Next star" }).click();
     await expect(described).toHaveText("Number 3 of 20: N of step 3, 168 digits; its step points to a 160-digit q.");
+    await page.getByTestId("certificate-stage").focus();
     await page.keyboard.press("Enter");
     await expect(described).toHaveText("Step 3 of 19.");
+    await expect(page.getByTestId("certificate-stage")).toHaveAttribute("data-open-step", "3");
     const facts = page.getByTestId("certificate-step-facts");
     await expect(facts).toContainText("(168 digits)");
     await expect(facts).toContainText("(160 digits)");
     await expect(page.getByText("so this picture is the same for every step")).toBeVisible();
-    await page.keyboard.press("ArrowLeft"); // turns the torus; the step stays
+    await page.getByRole("button", { name: "Turn the torus left" }).click(); // the step stays open
     await expect(described).toHaveText("Step 3 of 19.");
-    await page.getByRole("button", { name: "Back to the chain" }).click();
+    await page.getByRole("button", { name: "Back to the overview" }).click();
     await expect(described).toHaveText("Number 3 of 20: N of step 3, 168 digits; its step points to a 160-digit q.");
-    await page.keyboard.press("End");
-    await page.getByTestId("certificate-stage").focus();
-    await page.keyboard.press("End");
+    while (await page.getByRole("button", { name: "Next star" }).isEnabled()) await page.getByRole("button", { name: "Next star" }).click();
     await expect(described).toContainText("Number 20 of 20: the last one");
-    await expect(page.getByRole("button", { name: "Zoom into this step" })).toBeDisabled(); // Miller–Rabin proves it: no curve
+    await expect(page.getByRole("button", { name: "Open this step" })).toBeDisabled(); // Miller–Rabin proves it: no curve
+  });
+
+  test("free flight: holding W flies up to a star and opens its step, and flying away closes it", async ({ page }) => {
+    await openTheView(page);
+    const stage = page.getByTestId("certificate-stage");
+    await page.getByRole("button", { name: "Next star" }).click(); // to just outside star 2's reach, facing it
+    await expect(page.getByTestId("certificate-described")).toContainText("Number 2 of 20");
+    await page.waitForTimeout(1600); // the flight there
+    await stage.focus();
+    await page.keyboard.down("w");
+    await expect(stage).toHaveAttribute("data-open-step", "2", { timeout: 10_000 });
+    await page.keyboard.up("w");
+    await expect(page.getByTestId("certificate-described")).toHaveText("Step 2 of 19.");
+    await page.keyboard.down("s");
+    await expect(stage).not.toHaveAttribute("data-open-step", /\d/, { timeout: 15_000 });
+    await page.keyboard.up("s");
+    await expect(page.getByTestId("certificate-described")).toContainText("Number");
+  });
+
+  test("flying in from Next star opens that star's own step, not a neighbour's, along the chain", async ({ page }) => {
+    // the chain bends in depth, so a path in can pass near a neighbour: the reach is short enough that it never opens one
+    await openTheView(page);
+    const stage = page.getByTestId("certificate-stage");
+    for (const star of [6, 12, 19]) {
+      await page.getByRole("button", { name: "Back to the overview" }).click();
+      while (await page.getByRole("button", { name: "Previous star" }).isEnabled()) await page.getByRole("button", { name: "Previous star" }).click();
+      for (let move = 1; move < star; move++) await page.getByRole("button", { name: "Next star" }).click();
+      await page.waitForTimeout(1600);
+      await stage.focus();
+      await page.keyboard.down("w");
+      await expect(stage, `star ${star}`).toHaveAttribute("data-open-step", String(star), { timeout: 10_000 });
+      await page.keyboard.up("w");
+    }
+  });
+
+  test("in the full window the wheel flies: the nearest star becomes the chosen one", async ({ page }) => {
+    await openTheView(page);
+    await page.getByTestId("certificate-expand").click();
+    const described = page.getByTestId("certificate-described");
+    const before = await described.textContent();
+    const box = (await page.getByTestId("certificate-stage").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let turn = 0; turn < 8; turn++) await page.mouse.wheel(0, -400);
+    await expect(described).not.toHaveText(before!);
   });
 
   test("with reduced motion, zooming in cuts straight to the step (no animation frames)", async ({ page }) => {

@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { shortNumber } from "@/lib/certificateCheck";
 import { chainStars, digitAxisTop, initialQuality, starDescription, type SceneQuality } from "@/lib/certificateChart";
 import { SOFTWARE_RENDERER_NAMES } from "@/lib/gpuAdapter";
 import { formatWholeNumber } from "@/lib/formatNumber";
 import type { CertificateStep } from "@/lib/primes/primalityCertificate";
-import type { CertificateScene } from "./certificateScene";
+import type { CertificateScene, MoveInput } from "./certificateScene";
 import styles from "./CertificateExplorer.module.scss";
 
 interface Props {
@@ -113,6 +113,11 @@ export function CertificateExplorer({ steps, children }: Props) {
             // the first frame is drawn while the scene is being built: no labels until it exists
             onRender: (project) => sceneRef.current && setLabels(labelsFor(sceneRef.current, project)),
             onQualityChange: setQuality,
+            // flying can open and close steps and change the chosen star: the words and buttons follow
+            onChange: ({ view: newView, selected: newSelected }) => {
+              setView(newView);
+              setSelected(newSelected);
+            },
           },
         );
         sceneRef.current = scene;
@@ -141,35 +146,44 @@ export function CertificateExplorer({ steps, children }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsScene]);
 
-  const choose = useCallback(
-    (index: number) => {
-      const scene = sceneRef.current;
-      if (!scene) return;
-      scene.select(index);
-      setSelected(scene.selected);
-    },
-    [],
-  );
-
-  const zoomIn = () => {
-    const scene = sceneRef.current;
-    if (scene?.zoomIn()) setView("step");
-  };
-  const zoomOut = () => {
-    sceneRef.current?.zoomOut();
-    setView("chain");
-  };
+  const flyTo = (index: number) => sceneRef.current?.flyToStar(Math.max(0, Math.min(stars.length - 1, index)));
+  const zoomIn = () => sceneRef.current?.zoomIn();
+  const zoomOut = () => sceneRef.current?.zoomOut();
   const turn = (dx: number, dy: number) => sceneRef.current?.rotate(dx, dy);
 
+  // ── free flight by keyboard: keys held, as a direction; nothing moves once they're let go ──
+  const held = useRef(new Set<string>());
+  const MOVE_KEYS: Record<string, [keyof MoveInput, number]> = {
+    w: ["forward", 1], arrowup: ["forward", 1], s: ["forward", -1], arrowdown: ["forward", -1],
+    a: ["right", -1], arrowleft: ["right", -1], d: ["right", 1], arrowright: ["right", 1],
+    e: ["up", 1], " ": ["up", 1], q: ["up", -1],
+  };
+  const sendInput = () => {
+    const input: MoveInput = { forward: 0, right: 0, up: 0 };
+    for (const key of held.current) {
+      const [axis, amount] = MOVE_KEYS[key];
+      input[axis] = Math.max(-1, Math.min(1, input[axis] + amount));
+    }
+    sceneRef.current?.setMoveInput(input);
+  };
   const onKeyDown = (event: React.KeyboardEvent) => {
-    const step = view === "step";
-    const keys: Record<string, () => void> = step
-      ? { ArrowLeft: () => turn(-0.25, 0), ArrowRight: () => turn(0.25, 0), ArrowUp: () => turn(0, -0.25), ArrowDown: () => turn(0, 0.25) }
-      : { ArrowLeft: () => choose(selected - 1), ArrowRight: () => choose(selected + 1), Home: () => choose(0), End: () => choose(stars.length - 1), Enter: zoomIn };
-    const action = keys[event.key];
-    if (!action) return;
-    event.preventDefault();
-    action();
+    const key = event.key.toLowerCase();
+    if (key === "enter") {
+      event.preventDefault();
+      zoomIn();
+      return;
+    }
+    if (!(key in MOVE_KEYS) || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault(); // arrows and Space would scroll the page
+    held.current.add(key);
+    sendInput();
+  };
+  const onKeyUp = (event: React.KeyboardEvent) => {
+    if (held.current.delete(event.key.toLowerCase())) sendInput();
+  };
+  const onBlur = () => {
+    held.current.clear();
+    sendInput();
   };
 
   // ── the full window: the same <dialog>, shown modally, so the canvas never moves ──
@@ -238,17 +252,18 @@ export function CertificateExplorer({ steps, children }: Props) {
     };
   }, [wantsScene]);
 
-  // taps choose stars everywhere; drags turn the torus and pinches zoom, in the full window only
+  // A tap flies to a star. A mouse drag looks around, inline or full window; touch looks
+  // (one finger) and flies (a pinch) only in the full window, so inline a swipe scrolls the page.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
   const onPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     moved.current = 0;
-    if (expanded) event.currentTarget.setPointerCapture(event.pointerId);
+    if (expanded || event.pointerType === "mouse") event.currentTarget.setPointerCapture(event.pointerId);
   };
   const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const previous = pointers.current.get(event.pointerId);
-    if (!previous || !expanded) return;
+    if (!previous || (!expanded && event.pointerType !== "mouse")) return;
     const dx = event.clientX - previous.x;
     const dy = event.clientY - previous.y;
     moved.current += Math.abs(dx) + Math.abs(dy);
@@ -257,8 +272,8 @@ export function CertificateExplorer({ steps, children }: Props) {
       const other = first[0] === event.pointerId ? second[1] : first[1];
       const before = Math.hypot(previous.x - other.x, previous.y - other.y);
       const after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
-      if (before > 0) sceneRef.current?.zoomBy(after / before);
-    } else if (view === "step") turn(dx * 0.01, dy * 0.01);
+      if (before > 0) sceneRef.current?.zoomBy(after / before); // spread to fly forward, pinch to fly back
+    } else if (moved.current > 4) sceneRef.current?.look(dx, dy);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
   };
   const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -267,9 +282,7 @@ export function CertificateExplorer({ steps, children }: Props) {
     if (!scene || moved.current > 6) return; // a drag, not a tap
     const rect = event.currentTarget.getBoundingClientRect();
     const hit = scene.starAt(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
-    if (hit === null) return;
-    if (hit === selected) zoomIn();
-    else choose(hit);
+    if (hit !== null) flyTo(hit);
   };
   const onWheel = (event: React.WheelEvent) => {
     if (!expanded) return; // inline, the wheel scrolls the page
@@ -307,10 +320,13 @@ export function CertificateExplorer({ steps, children }: Props) {
             className={styles.stage}
             tabIndex={0}
             role="group"
-            aria-label="← and → choose a number, Enter zooms into its step"
+            aria-label="Fly with W A S D or the arrow keys, Q and E to sink and rise; Enter opens the chosen star"
             onKeyDown={onKeyDown}
+            onKeyUp={onKeyUp}
+            onBlur={onBlur}
             onWheel={onWheel}
             data-testid="certificate-stage"
+            data-open-step={view === "step" ? selected + 1 : undefined}
           >
             <canvas ref={canvasRef} aria-hidden onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
             {labels.map((label) => (
@@ -323,20 +339,23 @@ export function CertificateExplorer({ steps, children }: Props) {
             <div className={styles.controls}>
               {view === "chain" ? (
                 <>
-                  <button type="button" className={styles.button} onClick={() => choose(selected - 1)} disabled={selected === 0} aria-label="Previous number">
+                  <button type="button" className={styles.button} onClick={() => flyTo(selected - 1)} disabled={selected === 0} aria-label="Previous star">
                     ←
                   </button>
-                  <button type="button" className={styles.button} onClick={() => choose(selected + 1)} disabled={selected === stars.length - 1} aria-label="Next number">
+                  <button type="button" className={styles.button} onClick={() => flyTo(selected + 1)} disabled={selected === stars.length - 1} aria-label="Next star">
                     →
                   </button>
                   <button type="button" className={styles.button} onClick={zoomIn} disabled={!step}>
-                    Zoom into this step
+                    Open this step
+                  </button>
+                  <button type="button" className={styles.button} onClick={zoomOut}>
+                    Back to the overview
                   </button>
                 </>
               ) : (
                 <>
                   <button type="button" className={styles.button} onClick={zoomOut}>
-                    Back to the chain
+                    Back to the overview
                   </button>
                   <button type="button" className={styles.button} onClick={() => turn(-0.35, 0)} aria-label="Turn the torus left">
                     ↺
@@ -353,6 +372,11 @@ export function CertificateExplorer({ steps, children }: Props) {
                 Full window
               </button>
             </div>
+            <p className={styles.hint}>
+              {expanded
+                ? "Drag to look around. W A S D or the arrow keys fly, Q and E sink and rise, and the wheel or a pinch flies forward and back. Fly up to a star to open its step."
+                : "Drag to look around (with a mouse). Click into the view, then W A S D or the arrow keys fly, and Q and E sink and rise. Fly up to a star to open its step."}
+            </p>
             <p className={styles.described} role="status" data-testid="certificate-described">
               {view === "chain" ? starDescription(star, stars.length) : `Step ${selected + 1} of ${steps.length}.`}
             </p>

@@ -74,6 +74,15 @@ export interface SceneOptions {
   onRender?: (project: (point: Vector3) => { x: number; y: number }) => void;
   /** Full quality turned out too slow here, and the view went light for good. */
   onQualityChange?: (quality: SceneQuality) => void;
+  /** The chosen star, or whether a step is open, changed (by flying, or by a button). */
+  onChange?: (state: { view: SceneView; selected: number }) => void;
+}
+
+/** Free flight: keys held, as −1, 0 or 1 along each way the camera can move. */
+export interface MoveInput {
+  forward: number;
+  right: number;
+  up: number;
 }
 
 export type SceneView = "chain" | "step";
@@ -83,6 +92,17 @@ const CHAIN_HALF_WIDTH = 6;
 const CHAIN_HEIGHT = 4;
 const WINDING_DEPTH = 1.4;
 const FLIGHT_MS = 1400;
+/** Flying closer than this to a star with a step opens it. */
+export const OPEN_DISTANCE = 0.8;
+/** An opened star closes once the camera is this far from its hologram. */
+export const CLOSE_DISTANCE = 9;
+/** Where Previous star and Next star leave the camera: just outside a star's reach. */
+const APPROACH_DISTANCE = 2.2;
+/** Free flight's speed, in scene units a second, and how fast a drag turns the view. */
+const FLY_SPEED = 2.6;
+const LOOK_PER_PIXEL = 0.004;
+/** The camera never wanders further than this from the constellation. */
+const BOUNDS = 40;
 
 const STAR_COLOUR = new Color("#cfe6ff");
 const LAST_STAR_COLOUR = new Color("#ffb35c");
@@ -144,6 +164,29 @@ function trailMaterial(): ShaderMaterial {
   });
 }
 
+/** A star's body: white-hot at its centre, its colour towards the edge, so close up it reads as a sphere, not a disc. */
+function starMaterial(colour: Color): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { colour: { value: colour }, opacity: { value: 1 } },
+    vertexShader: `
+      varying float vFacing;
+      void main() {
+        vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+        vFacing = max(0.0, dot(normalize(normalMatrix * normal), normalize(-viewPosition.xyz)));
+        gl_Position = projectionMatrix * viewPosition;
+      }`,
+    fragmentShader: `
+      uniform vec3 colour;
+      uniform float opacity;
+      varying float vFacing;
+      void main() {
+        vec3 core = mix(colour * 0.32, colour * 0.8 + vec3(0.06), pow(vFacing, 1.6));
+        gl_FragColor = vec4(core, opacity);
+      }`,
+    transparent: true,
+  });
+}
+
 /** The faint nebula on a sphere far away: layered noise in two colours (full quality only). */
 function nebulaMaterial(): ShaderMaterial {
   return new ShaderMaterial({
@@ -193,15 +236,24 @@ export class CertificateScene {
   readonly #positions: Vector3[];
   readonly #disposables: { dispose(): void }[] = [];
   #composer: EffectComposer | null = null;
+  #bloom: UnrealBloomPass | null = null;
+  #bloomStrength = 0;
   #quality: SceneQuality;
   #view: SceneView = "chain";
   #selected = 0;
-  #zoom = 1;
   #turn = { x: 0.9, y: 0.3 };
   #visible = true;
   #frame: number | null = null;
   #flight: { from: Vector3; to: Vector3; lookFrom: Vector3; lookTo: Vector3; start: number; done: () => void } | null = null;
   #lookAt = new Vector3();
+  /** Free flight: the camera's heading (yaw, pitch), set from where it looks when flying starts. */
+  #free = false;
+  #yaw = 0;
+  #pitch = 0;
+  #input: MoveInput = { forward: 0, right: 0, up: 0 };
+  #lastTick = 0;
+  /** A star just closed (or flown to) doesn't open again until the camera has moved off from it. */
+  #resting: number | null = null;
   #startTime = performance.now();
   #judging = { frames: 0, totalMs: 0, last: 0 };
 
@@ -251,7 +303,7 @@ export class CertificateScene {
       const share = star.digits / largest;
       const colour = (star.last ? LAST_STAR_COLOUR : STAR_COLOUR).clone().multiplyScalar(0.75 + 0.75 * share); // brighter with more digits
       const coreGeometry = new SphereGeometry(0.05 + 0.11 * share, 20, 14);
-      const coreMaterial = new MeshBasicMaterial({ color: colour, transparent: true });
+      const coreMaterial = starMaterial(colour);
       const core = new Mesh(coreGeometry, coreMaterial);
       core.position.copy(this.#positions[index]);
       core.userData.index = index;
@@ -260,7 +312,8 @@ export class CertificateScene {
       const haloMaterial = new SpriteMaterial({ map: glow, color: colour, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3 + 0.3 * share });
       const halo = new Sprite(haloMaterial);
       halo.userData.opacity = haloMaterial.opacity;
-      halo.scale.setScalar((0.05 + 0.11 * share) * 5);
+      halo.userData.scale = (0.05 + 0.11 * share) * 5;
+      halo.scale.setScalar(halo.userData.scale as number);
       halo.position.copy(this.#positions[index]);
       this.#halos.push(halo);
       this.#constellation.add(halo);
@@ -385,7 +438,9 @@ export class CertificateScene {
     this.#composer.addPass(new RenderPass(this.#scene, this.#camera));
     // a still glow isn't motion, but it's a little softer when motion is reduced
     // only the brightest things glow (stars, trails, the hologram); the threshold keeps the rest crisp
-    this.#composer.addPass(new UnrealBloomPass(new Vector2(size.x || 1, size.y || 1), this.#options.reducedMotion ? 0.55 : 0.7, 0.35, 0.62));
+    this.#bloomStrength = this.#options.reducedMotion ? 0.55 : 0.7;
+    this.#bloom = new UnrealBloomPass(new Vector2(size.x || 1, size.y || 1), this.#bloomStrength, 0.35, 0.62);
+    this.#composer.addPass(this.#bloom);
     this.#composer.addPass(new OutputPass());
   }
 
@@ -430,7 +485,7 @@ export class CertificateScene {
     this.#composer?.setSize(width, height);
     this.#camera.aspect = width / height;
     this.#camera.updateProjectionMatrix();
-    if (!this.#flight) {
+    if (!this.#flight && !this.#free) {
       if (this.#view === "chain") this.#placeOverviewCamera();
       else this.#placeStepCamera();
     }
@@ -441,7 +496,7 @@ export class CertificateScene {
   #distanceFor(halfWidth: number, halfHeight: number): number {
     const verticalFov = (this.#camera.fov * Math.PI) / 180;
     const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * this.#camera.aspect);
-    return (Math.max(halfWidth / Math.tan(horizontalFov / 2), halfHeight / Math.tan(verticalFov / 2)) * 1.12) / this.#zoom;
+    return Math.max(halfWidth / Math.tan(horizontalFov / 2), halfHeight / Math.tan(verticalFov / 2)) * 1.12;
   }
 
   #overviewCamera(): { position: Vector3; target: Vector3 } {
@@ -474,12 +529,24 @@ export class CertificateScene {
     const star = this.#stars[this.#selected];
     this.#selection.position.copy(star.position);
     this.#selection.scale.setScalar((star.geometry as SphereGeometry).parameters.radius * 7);
+    this.#changed();
     this.render();
   }
 
-  /** Opens the chosen step around its star (not the last number: Miller–Rabin proves it, there's no curve). */
+  #changed(): void {
+    this.#options.onChange?.({ view: this.#view, selected: this.#selected });
+  }
+
+  /** Opens the chosen star's step (not the last number: Miller–Rabin proves it, there's no curve) and settles in front of it. */
   zoomIn(): boolean {
     if (this.#view === "step" || this.#selected === this.#stars.length - 1) return false;
+    this.#open();
+    const { position, target } = this.#stepCamera();
+    this.#fly(position, target);
+    return true;
+  }
+
+  #open(): void {
     // the hologram floats above its star and towards the viewer, and the star dims while it's open
     this.#hologram.position.copy(this.#positions[this.#selected]).add(new Vector3(0, 1.5, 2.2));
     this.#dimOpenedStar(true);
@@ -487,19 +554,134 @@ export class CertificateScene {
     this.#view = "step";
     this.#hologram.visible = true;
     this.#link.visible = true;
-    const { position, target } = this.#stepCamera();
-    this.#fly(position, target);
-    return true;
+    this.#changed();
   }
 
-  zoomOut(): void {
-    if (this.#view === "chain") return;
+  #close(): void {
     this.#view = "chain";
     this.#hologram.visible = false;
     this.#link.visible = false;
     this.#dimOpenedStar(false);
+    this.#resting = this.#selected;
+    this.#changed();
+  }
+
+  /** Closes an open step and flies back to the whole constellation. */
+  zoomOut(): void {
+    if (this.#view === "step") this.#close();
+    this.#resting = null;
     const { position, target } = this.#overviewCamera();
     this.#fly(position, target);
+  }
+
+  /** Previous star, Next star: fly to just outside a star's reach, facing it, and choose it. */
+  flyToStar(index: number): void {
+    if (this.#view === "step") this.#close();
+    this.select(index);
+    const star = this.#positions[this.#selected];
+    // from above and a little in front: flying in from there passes no other star within reach
+    const position = star.clone().add(new Vector3(0, APPROACH_DISTANCE * 0.9, APPROACH_DISTANCE * 0.4));
+    this.#resting = null;
+    this.#fly(position, star.clone());
+  }
+
+  /** Enter, Open this step: opens the nearest star with a step, from anywhere. */
+  openNearest(): boolean {
+    if (this.#view === "step") return false;
+    let nearest = 0;
+    for (let index = 1; index < this.#positions.length; index++)
+      if (this.#positions[index].distanceTo(this.#camera.position) < this.#positions[nearest].distanceTo(this.#camera.position)) nearest = index;
+    if (nearest === this.#stars.length - 1) {
+      this.select(nearest); // the last number: nothing to open, but it's chosen and described
+      return false;
+    }
+    this.select(nearest);
+    return this.zoomIn();
+  }
+
+  // ── free flight ──
+
+  /** Takes the camera over from wherever it looks now: heading from its view direction. */
+  #takeControl(): void {
+    if (this.#free) return;
+    if (this.#flight) {
+      this.#flight = null; // any flying of your own cuts a flight short, where it is
+    }
+    const direction = this.#lookAt.clone().sub(this.#camera.position).normalize();
+    this.#yaw = Math.atan2(-direction.x, -direction.z);
+    this.#pitch = Math.asin(Math.max(-1, Math.min(1, direction.y)));
+    this.#free = true;
+  }
+
+  #applyHeading(): void {
+    this.#camera.rotation.set(this.#pitch, this.#yaw, 0, "YXZ");
+    this.#lookAt.copy(this.#camera.position).add(this.#camera.getWorldDirection(new Vector3()));
+  }
+
+  /** A drag: turn the view by so many pixels. */
+  look(dx: number, dy: number): void {
+    this.#takeControl();
+    this.#yaw -= dx * LOOK_PER_PIXEL;
+    this.#pitch = Math.max(-1.4, Math.min(1.4, this.#pitch - dy * LOOK_PER_PIXEL));
+    this.#applyHeading();
+    this.render();
+  }
+
+  /** Keys held: fly while any is down, stop the moment none is (no glide). */
+  setMoveInput(input: MoveInput): void {
+    this.#input = input;
+    if (input.forward || input.right || input.up) {
+      this.#takeControl();
+      this.#applyHeading();
+      this.#lastTick = 0;
+      this.#requestFrame();
+    }
+  }
+
+  /** The wheel or a pinch (full window): fly forward (more than 1) or back (less than 1). */
+  zoomBy(factor: number): void {
+    this.#takeControl();
+    this.#applyHeading();
+    this.#moveBy(this.#camera.getWorldDirection(new Vector3()).multiplyScalar(Math.log(factor) * 3));
+    this.render();
+  }
+
+  /** Nothing to undo: flying forward and back is the camera's own position now. */
+  resetZoom(): void {}
+
+  #moveBy(offset: Vector3): void {
+    this.#camera.position.add(offset);
+    if (this.#camera.position.length() > BOUNDS) this.#camera.position.setLength(BOUNDS);
+    this.#lookAt.add(offset);
+    this.#checkReach();
+  }
+
+  /**
+   * Flying up to a star opens its step (and the camera settles in front of it);
+   * flying well away from an open step closes it. A star just left stays shut
+   * until the camera has moved off from it, so nothing flickers open and closed.
+   */
+  #checkReach(): void {
+    const camera = this.#camera.position;
+    if (this.#view === "step") {
+      if (camera.distanceTo(this.#hologram.position) > CLOSE_DISTANCE) this.#close();
+      return;
+    }
+    if (this.#resting !== null && camera.distanceTo(this.#positions[this.#resting]) > OPEN_DISTANCE * 2) this.#resting = null;
+    // while flying, the chosen star is the nearest, so Enter and Open this step mean the star you're by
+    let nearest = 0;
+    for (let index = 1; index < this.#positions.length; index++)
+      if (camera.distanceTo(this.#positions[index]) < camera.distanceTo(this.#positions[nearest])) nearest = index;
+    if (nearest !== this.#selected) this.select(nearest);
+    // the nearest star within reach opens (several can be within reach where the chain bends)
+    if (nearest === this.#resting || camera.distanceTo(this.#positions[nearest]) > OPEN_DISTANCE) return;
+    if (nearest === this.#stars.length - 1) {
+      this.#resting = nearest; // the last number has no step to open
+      return;
+    }
+    this.#input = { forward: 0, right: 0, up: 0 };
+    this.#free = false;
+    this.zoomIn();
   }
 
   /**
@@ -510,9 +692,8 @@ export class CertificateScene {
     const next = this.#selected + 1;
     this.#stars.forEach((core, index) => {
       const keep = !open || index === next;
-      (core.material as MeshBasicMaterial).opacity = keep ? 1 : 0.18;
-      const halo = this.#halos[index].material as SpriteMaterial;
-      halo.opacity = keep ? (this.#halos[index].userData.opacity as number) : 0.05;
+      (core.material as ShaderMaterial).uniforms.opacity.value = keep ? 1 : 0.18;
+      this.#halos[index].userData.dimmed = !keep;
     });
     const marked = open ? this.#stars[next] : this.#stars[this.#selected];
     this.#selection.position.copy(marked.position);
@@ -537,20 +718,6 @@ export class CertificateScene {
     geometry.computeBoundingSphere();
   }
 
-  /** Closer or further (a pinch or the wheel, full window only), within 0.6 to 3 times the fitted view. */
-  zoomBy(factor: number): void {
-    this.#zoom = Math.min(3, Math.max(0.6, this.#zoom * factor));
-    if (!this.#flight) {
-      if (this.#view === "chain") this.#placeOverviewCamera();
-      else this.#placeStepCamera();
-    }
-    this.render();
-  }
-
-  resetZoom(): void {
-    this.zoomBy(1 / this.#zoom);
-  }
-
   /** Turns the torus by hand (buttons, keys, a drag). */
   rotate(dx: number, dy: number): void {
     this.#turn.y += dx;
@@ -560,6 +727,7 @@ export class CertificateScene {
 
   /** The camera flies (eased) to a new place, or with reduced motion cuts straight there. */
   #fly(to: Vector3, lookTo: Vector3): void {
+    this.#free = false;
     if (this.#options.reducedMotion) {
       this.#camera.position.copy(to);
       this.#lookAt.copy(lookTo);
@@ -571,9 +739,10 @@ export class CertificateScene {
     this.#requestFrame();
   }
 
-  /** Whether anything moves: a flight, or (with motion allowed) an opened star's torus, ring and trails. */
+  /** Whether anything moves: a flight, keys held, or (with motion allowed) an opened star's torus, ring and trails. */
   #moving(): boolean {
-    return this.#flight !== null || (this.#view === "step" && !this.#options.reducedMotion);
+    const flying = this.#input.forward !== 0 || this.#input.right !== 0 || this.#input.up !== 0;
+    return this.#flight !== null || flying || (this.#view === "step" && !this.#options.reducedMotion);
   }
 
   #requestFrame(): void {
@@ -585,6 +754,14 @@ export class CertificateScene {
   }
 
   #tick(now: number): void {
+    const { forward, right, up } = this.#input;
+    if ((forward || right || up) && !this.#flight) {
+      const seconds = this.#lastTick ? Math.min(0.1, (now - this.#lastTick) / 1000) : 0;
+      const ahead = this.#camera.getWorldDirection(new Vector3());
+      const side = ahead.clone().cross(this.#camera.up).normalize();
+      this.#moveBy(ahead.multiplyScalar(forward).add(side.multiplyScalar(right)).add(new Vector3(0, up, 0)).multiplyScalar(FLY_SPEED * seconds));
+    }
+    this.#lastTick = now;
     if (this.#flight) {
       const t = Math.min(1, (now - this.#flight.start) / FLIGHT_MS);
       const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -635,6 +812,18 @@ export class CertificateScene {
     this.#trail.uniforms.time.value = animate ? seconds : 0;
     this.#torus.rotation.set(this.#turn.x, this.#turn.y + (animate ? seconds * 0.25 : 0), 0);
     this.#ring.rotation.z = animate ? -seconds * 0.12 : 0; // the particles drift round their loop
+    // Close up, a glow would fill the view (and the bloom would grey it out): each star's
+    // glow shrinks and fades as the camera nears it, and the bloom weakens near any star,
+    // leaving the stars themselves crisp.
+    let nearestStar = Infinity;
+    for (const position of this.#positions) nearestStar = Math.min(nearestStar, position.distanceTo(this.#camera.position));
+    if (this.#bloom) this.#bloom.strength = this.#bloomStrength * (0.25 + 0.75 * Math.min(1, Math.max(0, (nearestStar - 0.8) / 5)));
+    for (const halo of this.#halos) {
+      const distance = halo.position.distanceTo(this.#camera.position);
+      const near = Math.min(1, Math.max(0, (distance - 0.6) / 3.4));
+      (halo.material as SpriteMaterial).opacity = (halo.userData.dimmed ? 0.05 : (halo.userData.opacity as number)) * (0.15 + 0.85 * near);
+      halo.scale.setScalar((halo.userData.scale as number) * (0.35 + 0.65 * near));
+    }
     if (this.#composer) this.#composer.render();
     else this.#renderer.render(this.#scene, this.#camera);
     this.#judgeSpeed(now);
@@ -657,6 +846,7 @@ export class CertificateScene {
       if (this.#judging.frames === FRAMES_TO_JUDGE && this.#judging.totalMs / FRAMES_TO_JUDGE > SLOW_FRAME_MS) {
         this.#composer?.dispose();
         this.#composer = null;
+        this.#bloom = null;
         this.#quality = "light";
         this.#options.onQualityChange?.("light");
       }

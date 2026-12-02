@@ -192,3 +192,9 @@
 .button[hidden] {
   display: none;
 }
+
+.hint {
+  margin-top: 0.5rem !important;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
