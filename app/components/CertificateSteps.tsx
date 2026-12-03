@@ -20,10 +20,8 @@ interface Props {
 /** The certificate checker (CertificateCheck): one, on /random-prime. */
 const CERTIFICATE_CHECKER_PATH = "/random-prime#check-a-certificate";
 
-/** The downloads look like the site's buttons, not like links in the text. */
-const DOWNLOAD_LINK_STYLE = { color: "var(--foreground)", textDecoration: "none" } as const;
-const BUTTON_CLASS =
-  "inline-flex h-11 items-center rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)";
+/** The downloads look like the site's buttons (app/buttons.scss), not like links in the text. */
+const BUTTON_CLASS = "button";
 
 const digitsOf = (value: bigint) => formatWholeNumber(BigInt(value.toString().length));
 
@@ -77,7 +75,6 @@ export function CertificateSteps({ prime, steps, checkerOnThisPage = false, head
         {urls && (
           <>
             <a
-              style={DOWNLOAD_LINK_STYLE}
               href={urls.json}
               download={certificateFileName(prime, "json")}
               className={BUTTON_CLASS}
@@ -85,7 +82,6 @@ export function CertificateSteps({ prime, steps, checkerOnThisPage = false, head
               Download as JSON
             </a>
             <a
-              style={DOWNLOAD_LINK_STYLE}
               href={urls.text}
               download={certificateFileName(prime, "txt")}
               className={BUTTON_CLASS}

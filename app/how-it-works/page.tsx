@@ -9,7 +9,9 @@ import { CodeBlock } from "../components/CodeBlock";
 import { ApplyDepthScript } from "../components/ApplyDepthScript";
 import { DepthSection } from "../components/DepthSection";
 import { DepthSwitch } from "../components/DepthSwitch";
+import { Callout } from "../components/Callout";
 import { JsonLd } from "../components/JsonLd";
+import { KeyFigure } from "../components/KeyFigure";
 import { ScrollableTable } from "../components/ScrollableTable";
 import { SegmentDemo } from "../components/SegmentDemo";
 import { SieveDemo } from "../components/SieveDemo";
@@ -858,26 +860,28 @@ for (size_t index = limb_count; index-- > 0;)
             <p>
               Miller–Rabin checks, for a few chosen bases, a property that every prime has. With the
               first 13 primes as bases, a published computation shows it never calls a composite prime
-              below 3,317,044,064,679,887,385,961,981. That number is itself composite and passes all
+              below <KeyFigure>3,317,044,064,679,887,385,961,981</KeyFigure>. That number is itself composite and passes all
               13, which is why the line is there.
             </p>
+            <Callout kind="careful">
+              <p>
+                Past it, each number the sieve can’t rule out goes through two stages. First, a fast
+                filter: the Baillie–PSW test (BPSW). Most composites fail it at once, and a fail is a
+                proof. A pass only makes a number a probable prime: no composite is known to pass, but
+                nobody has proven that none does. Then the proof itself, with ECPP, which produces the
+                certificate.
+              </p>
+            </Callout>
             <p>
-              Past it, each number the sieve can’t rule out goes through two stages. First, a fast
-              filter: the Baillie–PSW test (BPSW). Most composites fail it at once, and a fail is a
-              proof. A pass only makes a number a probable prime: no composite is known to pass, but
-              nobody has proven that none does. Then the proof itself, with ECPP, which produces the
-              certificate.
-            </p>
-            <p>
-              On a laptop, on one thread, a proof takes about 0.06 seconds at 100 digits, 0.8 seconds at
-              200 and 6 seconds at 300. While a prime is being proven, the row at that end of the list
+              On a laptop, on one thread, a proof takes about <KeyFigure>0.06 seconds</KeyFigure> at 100 digits, <KeyFigure>0.8 seconds</KeyFigure> at
+              200 and <KeyFigure>6 seconds</KeyFigure> at 300. While a prime is being proven, the row at that end of the list
               says “proving primality…”, with how long it has taken so far.
             </p>
             <p>
-              <Link href="/random-prime">Want to see one? Get a random prime, with its certificate →</Link>
+              <Link href="/random-prime" className="link-card">Want to see one? Get a random prime, with its certificate →</Link>
             </p>
             <p>
-              <Link href="/is-prime">Or check a number of your own: is it prime? →</Link>
+              <Link href="/is-prime" className="link-card">Or check a number of your own: is it prime? →</Link>
             </p>
           </>
         }
@@ -958,14 +962,16 @@ for (size_t index = limb_count; index-- > 0;)
                 <mi>N</mi>
               </msqrt>
             </math>
-            <p>
-              Every prime factor of <em>N</em> is bigger than √<em>N</em>, and only a prime can
-              have that. So proving <em>N</em> comes down to proving <em>q</em>, a smaller
-              number. The prover repeats the step on <em>q</em>, and again, until the number is
-              below 3.3 × 10²⁴, where Miller–Rabin finishes the job. The curves, points and <em>q</em>s
-              together are the <strong>certificate</strong>: anyone can check it without redoing
-              the search.
-            </p>
+            <Callout kind="key-idea">
+              <p>
+                Every prime factor of <em>N</em> is bigger than √<em>N</em>, and only a prime can
+                have that. So proving <em>N</em> comes down to proving <em>q</em>, a smaller
+                number. The prover repeats the step on <em>q</em>, and again, until the number is
+                below 3.3 × 10²⁴, where Miller–Rabin finishes the job. The curves, points and <em>q</em>s
+                together are the <strong>certificate</strong>: anyone can check it without redoing
+                the search.
+              </p>
+            </Callout>
             <p>
               The hard part is finding a curve whose number of points has a large prime factor.
               ECPP builds one from a discriminant <em>D</em>, a negative number with 4<em>N</em> = <em>t</em>²
@@ -976,12 +982,14 @@ for (size_t index = limb_count; index-- > 0;)
               certificate: it would stay pending, and the list would wait there rather than show
               it.
             </p>
-            <p>
-              Here is a real one: the certificate this site’s prover found for 2⁶⁰⁷ − 1, a 183-digit
-              Mersenne prime, checked by the site’s own checker when this page was built. Mersenne
-              primes have a faster test of their own, but ECPP works on any prime, so it makes a good
-              example.
-            </p>
+            <Callout kind="example">
+              <p>
+                Here is a real one: the certificate this site’s prover found for 2⁶⁰⁷ − 1, a 183-digit
+                Mersenne prime, checked by the site’s own checker when this page was built. Mersenne
+                primes have a faster test of their own, but ECPP works on any prime, so it makes a good
+                example.
+              </p>
+            </Callout>
             <CertificateView prime={showcase.prime} steps={showcase.steps} />
             <p>
               Each thread proves a different prime at once. A prime appears as soon as it and
@@ -1055,7 +1063,7 @@ for (size_t index = limb_count; index-- > 0;)
         }
       >
         <p>
-          Below about 3.3 × 10²⁴, a 25-digit number, a fast test called Miller–Rabin is known to give
+          Below about <KeyFigure>3.3 × 10²⁴</KeyFigure>, a 25-digit number, a fast test called Miller–Rabin is known to give
           the right answer every time. Past that point it can be fooled, so each prime needs a proof.
           The site uses elliptic curve primality proving (ECPP). It turns the question “is this number
           prime?” into the same question about a smaller number, again and again, until the number is

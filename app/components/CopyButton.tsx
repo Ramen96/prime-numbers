@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 /** How long “Copied” (or “Couldn’t copy”) shows before the button reads its label again. */
 const COPY_FEEDBACK_MS = 2_000;
 
-const BUTTON_CLASS =
-  "inline-flex h-11 items-center rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)";
+/** The site's shared button style (app/buttons.scss). */
+const BUTTON_CLASS = "button";
 
 type CopyOutcome = "idle" | "copied" | "failed";
 

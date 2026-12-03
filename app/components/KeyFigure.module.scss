@@ -1,0 +1,22 @@
+// The tint reaches past the text by $reach on each side, and a negative margin of the same
+// size takes it back, so the figure sits exactly where plain text would: no gap opens
+// before a full stop or comma after it, and lines wrap as before.
+$reach: 0.18em;
+
+.figure {
+  margin: 0 (-$reach);
+  padding: 0.05em $reach;
+  border-radius: 0.3em;
+  background: color-mix(in oklch, var(--accent, var(--accent-blue)) var(--tint), var(--background));
+  color: var(--accent, var(--accent-blue));
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// a long number: breaks only at the <wbr> after each comma, never mid-group
+.grouped {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}

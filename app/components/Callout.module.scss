@@ -1,0 +1,41 @@
+.callout {
+  --callout: var(--accent, var(--accent-blue));
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem 0.85rem 1.1rem;
+  border: 1px solid color-mix(in oklch, var(--callout) 28%, transparent);
+  border-left: 4px solid var(--callout);
+  border-radius: 0.6rem;
+  background: color-mix(in oklch, var(--callout) var(--tint), var(--background));
+
+  // a highlighted figure inside takes the callout's colour (set on the children:
+  // on the callout itself it would loop, since --callout reads --accent)
+  > * {
+    --accent: var(--callout);
+  }
+
+  &[data-kind="careful"] {
+    --callout: var(--accent-orange);
+  }
+
+  &[data-kind="example"] {
+    --callout: var(--accent-teal);
+  }
+
+  &[data-kind="note"] {
+    --callout: var(--accent-blue);
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.label {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--callout);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

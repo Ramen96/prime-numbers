@@ -10,6 +10,19 @@
   --muted: #6b6b6b;
   --rule: #ececec;
   --pin-color: #8a8a8a;
+  /* The accent palette (After completion 3g): text-safe on the page and on its own tints,
+     at least 4.9:1 here and 5.4:1 in dark mode. Tints are an accent mixed into the page. */
+  --accent-blue: #1a5fb4;
+  --accent-violet: #6b3fc9;
+  --accent-teal: #08665c;
+  --accent-orange: #9c3f00;
+  --accent-red: #b31a1a;
+  --tint: 9%;
+  --tint-strong: 16%;
+  /* the main button: white on blue, 6.3:1 (hover 8.8:1) */
+  --button-primary: #1a5fb4;
+  --button-primary-hover: #134a8e;
+  --on-button-primary: #ffffff;
   --mobile-nav-height: 3rem;
   /* Set by the storage notice while it's showing (see StorageNotice). */
   --storage-notice-height: 0px;
@@ -22,6 +35,17 @@
     --muted: #8f8f8f;
     --rule: #1f1f1f;
     --pin-color: #5a5a5a;
+    --accent-blue: #78b8ff;
+    --accent-violet: #b99cff;
+    --accent-teal: #3fd1bd;
+    --accent-orange: #ffa64d;
+    --accent-red: #ff7070;
+    --tint: 13%;
+    --tint-strong: 22%;
+    /* dark text on light blue, 9.1:1 (hover 11.6:1) */
+    --button-primary: #78b8ff;
+    --button-primary-hover: #a3cfff;
+    --on-button-primary: #08111f;
   }
 }
 

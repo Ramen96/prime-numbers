@@ -1,9 +1,61 @@
-// A section's deeper levels on /how-it-works (DepthSection.tsx): each a <details>
-// hanging off a rail, nested in the one before, so the depth reads at a glance.
+// A section of a layered page (DepthSection.tsx): its marker and heading in the
+// section's accent, then its deeper levels, each a <details> hanging off a rail in the
+// level's colour, nested in the one before, so the depth reads at a glance.
+
+// One accent per section, in page order (After completion 3g). Red is kept for warnings.
+.section {
+  --accent: var(--accent-blue);
+  position: relative;
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid color-mix(in oklch, var(--accent) 30%, var(--rule));
+
+  &:nth-of-type(4n + 2) {
+    --accent: var(--accent-teal);
+  }
+
+  &:nth-of-type(4n + 3) {
+    --accent: var(--accent-violet);
+  }
+
+  &:nth-of-type(4n + 4) {
+    --accent: var(--accent-orange);
+  }
+
+  // the marker: a short bar in the heat colours, on the section's rule
+  &::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: 0;
+    width: 4.5rem;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #4aa3ff, #ff9a3c, #ff2d2d);
+  }
+
+  // doubled, to outrank the article's h2 margin (.prose h2, one class and an element)
+  &#{&} > h2 {
+    margin-top: 0;
+    color: var(--accent);
+  }
+
+  h3 {
+    color: var(--accent);
+  }
+
+  :global(math[display="block"]) {
+    padding: 0.9rem 1rem;
+    border: 1px solid color-mix(in oklch, var(--accent) 25%, transparent);
+    border-radius: 0.6rem;
+    background: color-mix(in oklch, var(--accent) var(--tint), var(--background));
+  }
+}
 
 .level {
+  --level: var(--accent-blue);
   margin: 1.25rem 0;
-  border-left: 2px solid var(--rule);
+  border-left: 2px solid color-mix(in oklch, var(--level) 35%, transparent);
   padding-left: 1rem;
 
   // three levels deep a phone has little room left: indent less there
@@ -11,8 +63,16 @@
     padding-left: 0.6rem;
   }
 
+  &[data-depth="3"] {
+    --level: var(--accent-violet);
+  }
+
+  &[data-depth="4"] {
+    --level: var(--accent-orange);
+  }
+
   &[open] {
-    border-left-color: color-mix(in oklch, var(--heat-text) 45%, var(--rule));
+    border-left-color: var(--level);
   }
 }
 
@@ -22,10 +82,14 @@
   gap: 0.5rem;
   min-height: 44px; // the tap target
   width: fit-content;
+  padding: 0 0.95rem 0 0.8rem;
+  border: 1px solid color-mix(in oklch, var(--level) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--level) var(--tint), var(--background));
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--level);
   list-style: none;
 
   &::-webkit-details-marker {
@@ -48,21 +112,18 @@
   }
 
   details[open] > & {
-    color: var(--foreground);
-
     &::before {
       transform: rotate(45deg);
     }
   }
 
   &:hover {
-    color: var(--foreground);
+    background: color-mix(in oklch, var(--level) var(--tint-strong), var(--background));
   }
 
   &:focus-visible {
-    outline: 2px solid var(--heat-text);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline: 2px solid var(--level);
+    outline-offset: 3px;
   }
 }
 

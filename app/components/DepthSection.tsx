@@ -47,7 +47,7 @@ export function DepthSection({ id, title, children, deeper, underTheHood, turtle
     );
   };
   return (
-    <section aria-labelledby={id}>
+    <section className={styles.section} aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       {children}
       {nest(0)}

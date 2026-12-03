@@ -53,7 +53,8 @@ test.describe("/how-it-works in layered depth", () => {
   test("every level of every section is in the HTML, A bit deeper open and the rest closed", async ({ request }) => {
     const html = await (await request.get("/how-it-works")).text();
     for (const [id, deepest] of Object.entries(SECTION_DEPTHS)) {
-      const section = html.slice(html.indexOf(`<section aria-labelledby="${id}"`), html.indexOf("</section>", html.indexOf(`<section aria-labelledby="${id}"`)));
+      const start = html.lastIndexOf("<section", html.indexOf(`aria-labelledby="${id}"`)); // the section has a class before it
+      const section = html.slice(start, html.indexOf("</section>", start));
       expect(section.length, id).toBeGreaterThan(0);
       for (let level = 2; level <= 4; level++) {
         const present = section.includes(`data-depth="${level}"`);
