@@ -11,6 +11,9 @@ $reach: 0.18em;
   color: var(--accent, var(--accent-blue));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+
+.unbroken {
   white-space: nowrap;
 }
 

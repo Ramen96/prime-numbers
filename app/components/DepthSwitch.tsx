@@ -89,7 +89,7 @@ export function DepthSwitch() {
         {DEPTH_LEVELS.map(({ level, name }) => (
           <label
             key={level}
-            className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-rule px-3 py-1 text-center text-sm leading-tight hover:border-foreground has-checked:border-(--heat-text) has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-(--heat-text)"
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-[color-mix(in_oklch,var(--accent-blue)_55%,transparent)] bg-[color-mix(in_oklch,var(--accent-blue)_var(--tint),var(--background))] px-3 py-1 text-center text-sm leading-tight font-semibold text-(--accent-blue) hover:border-(--accent-blue) has-checked:border-(--button-primary) has-checked:bg-(--button-primary) has-checked:text-(--on-button-primary) has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--accent-blue)"
           >
             <input type="radio" name="depth" value={level} defaultChecked={level === DEFAULT_DEPTH} onChange={() => choose(level)} className="sr-only" />
             {name}

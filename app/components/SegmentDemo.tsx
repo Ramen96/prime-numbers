@@ -60,7 +60,7 @@ export function SegmentDemo() {
       <div className={shared.controls}>
         <button
           type="button"
-          className={shared.button}
+          className="button button-primary"
           onClick={() => {
             setPlayRequested(false);
             setStep((current) => Math.min(current + 1, shownWindow.steps));
@@ -71,17 +71,17 @@ export function SegmentDemo() {
         </button>
         <button
           type="button"
-          className={shared.button}
+          className="button"
           aria-pressed={playing}
           onClick={() => setPlayRequested(!playing)}
           disabled={finished}
         >
           {playing ? "Pause" : "Play"}
         </button>
-        <button type="button" className={shared.button} onClick={() => moveTo(windowIndex + 1)}>
+        <button type="button" className="button" onClick={() => moveTo(windowIndex + 1)}>
           Next window
         </button>
-        <button type="button" className={shared.button} onClick={() => moveTo(0)} disabled={windowIndex === 0 && step === 0}>
+        <button type="button" className="button" onClick={() => moveTo(0)} disabled={windowIndex === 0 && step === 0}>
           Reset
         </button>
       </div>

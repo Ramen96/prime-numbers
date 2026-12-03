@@ -35,26 +35,6 @@ $stagger: 45ms;
     margin-bottom: 0.75rem;
   }
 
-  .button {
-    min-height: 44px;
-    padding: 0 1rem;
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    font-size: 0.9rem;
-    font-weight: 500;
-
-    &:hover:not(:disabled) {
-      border-color: var(--foreground);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--heat-text);
-      outline-offset: 2px;
-    }
-    &:disabled {
-      color: var(--muted);
-      cursor: default;
-    }
-  }
 
   .grid {
     display: grid;

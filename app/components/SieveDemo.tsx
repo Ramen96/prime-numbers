@@ -59,7 +59,7 @@ export function SieveDemo() {
       <div className={styles.controls}>
         <button
           type="button"
-          className={styles.button}
+          className="button button-primary"
           onClick={() => {
             setPlayRequested(false);
             setStep((current) => Math.min(current + 1, SIEVE_DEMO_STEPS));
@@ -70,7 +70,7 @@ export function SieveDemo() {
         </button>
         <button
           type="button"
-          className={styles.button}
+          className="button"
           aria-pressed={playing}
           onClick={() => setPlayRequested(!playing)}
           disabled={finished}
@@ -79,7 +79,7 @@ export function SieveDemo() {
         </button>
         <button
           type="button"
-          className={styles.button}
+          className="button"
           onClick={() => {
             setPlayRequested(false);
             setStep(0);

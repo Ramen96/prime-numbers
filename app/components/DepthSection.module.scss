@@ -44,6 +44,12 @@
     color: var(--accent);
   }
 
+  // doubled, to outrank the article's th border (.prose th)
+  &#{&} th {
+    color: var(--accent);
+    border-bottom: 2px solid color-mix(in oklch, var(--accent) 45%, transparent);
+  }
+
   :global(math[display="block"]) {
     padding: 0.9rem 1rem;
     border: 1px solid color-mix(in oklch, var(--accent) 25%, transparent);
