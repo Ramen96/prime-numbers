@@ -7,6 +7,10 @@ import { PrimeListPage, ROW_HEIGHT_PX } from "./primeListPage";
 const CPU_WIDTH_PX = 120;
 const CPU_HEIGHT_PX = 150;
 
+async function heatOnPage(page: Page): Promise<number> {
+  return page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--heat")));
+}
+
 async function meltdownOnPage(page: Page): Promise<number> {
   return page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue("--meltdown")));
 }
@@ -28,7 +32,12 @@ test.describe("meltdown", () => {
   test("starts once heat is at its top, and sets solid again back at the start", async ({ page }) => {
     const primeListPage = new PrimeListPage(page);
     await primeListPage.open();
-    expect(await meltdownOnPage(page)).toBe(0);
+    // Usually 0 at the start. On a machine busy with other work the first batches can run below
+    // 10^5 primes a second, where heat is already at its top and melting rightly begins (seen
+    // in full runs: 0.022, about 66,000 primes a second), so the rule is what's checked: no
+    // meltdown while heat is below its top.
+    const [heat, meltdown] = [await heatOnPage(page), await meltdownOnPage(page)];
+    expect(meltdown === 0 || heat === 1, `meltdown ${meltdown} with heat ${heat}`).toBe(true);
 
     await primeListPage.jumpTo("1" + "0".repeat(60));
     await expect.poll(() => meltdownOnPage(page)).toBeGreaterThan(0.1);
