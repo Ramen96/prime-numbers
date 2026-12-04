@@ -30,19 +30,19 @@ export default function RandomPrimePage() {
 
       <RandomPrime />
 
-      <p>
+      <p className="info-card">
         <strong>How random is it?</strong> The page picks a number with that many digits uniformly at random, using
         your browser’s cryptographic random generator, and then shows the first prime from there. So a prime that
         comes right after a long gap between primes is a little more likely to be picked than one that comes right
         after another prime.
       </p>
-      <p>
+      <p className="info-card" data-accent="teal">
         <strong>How long does it take?</strong> On a laptop, under a second at 100 digits, a few seconds at 200, about
         ten seconds at 300, minutes at 500 and over an hour at 1,000; a phone is slower. A proof runs on one thread: each step
         of the chain starts from the one before, so it can’t be spread across cores the way the list’s many primes
         are.
       </p>
-      <p>
+      <p className="info-card" data-accent="violet">
         <strong>At least 26 digits,</strong> because every smaller prime is proven a simpler way (Miller–Rabin with
         fixed bases), which leaves no certificate to show. There’s no largest: the page will try any length you’re
         patient enough for.
@@ -51,7 +51,7 @@ export default function RandomPrimePage() {
       <CertificateCheck />
 
       <p>
-        <Link href="/is-prime">Got a number of your own? Check whether it’s prime →</Link>
+        <Link href="/is-prime" className="link-card">Got a number of your own? Check whether it’s prime →</Link>
       </p>
     </Article>
   );

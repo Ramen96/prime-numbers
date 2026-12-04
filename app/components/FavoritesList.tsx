@@ -138,7 +138,7 @@ export function FavoritesList({ favorites, onRemoveFavorite }: Props) {
         </span>
         <Link
           href={`/?jump=${favorite}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm text-(--heat-text) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-(--heat-text)"
+          className="button shrink-0"
         >
           View in list<span className="sr-only"> ({formattedPrime})</span>
         </Link>
@@ -149,7 +149,7 @@ export function FavoritesList({ favorites, onRemoveFavorite }: Props) {
             focusRemoveButtonAtIndexRef.current = index;
             onRemoveFavorite(BigInt(favorite));
           }}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-lg text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-lg text-muted hover:bg-[color-mix(in_oklch,var(--accent-red)_var(--tint),var(--background))] hover:text-(--accent-red) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-blue)"
         >
           ×
         </button>

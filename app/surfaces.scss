@@ -1,0 +1,71 @@
+// Tinted surfaces shared by the Explore pages (After completion 3g): global classes,
+// doubled where they must outrank the article's own rules (.prose p, .prose h2).
+
+// a form or a group of figures, on a light tint of its accent
+.panel.panel {
+  --panel: var(--accent, var(--accent-blue));
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in oklch, var(--panel) 28%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--panel) 6%, var(--background));
+}
+
+// a paragraph that opens with its own bold question (“How does it decide?”), as a card
+.info-card.info-card {
+  --card: var(--accent-blue);
+  margin: 0 0 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid color-mix(in oklch, var(--card) 25%, transparent);
+  border-left: 4px solid var(--card);
+  border-radius: 0.6rem;
+  background: color-mix(in oklch, var(--card) var(--tint), var(--background));
+
+  > strong:first-child {
+    color: var(--card);
+  }
+
+  &[data-accent="teal"] {
+    --card: var(--accent-teal);
+  }
+
+  &[data-accent="violet"] {
+    --card: var(--accent-violet);
+  }
+
+  &[data-accent="orange"] {
+    --card: var(--accent-orange);
+  }
+}
+
+// an answer: its colour follows the verdict, which its headline always says in words
+.result-card.result-card {
+  --result: var(--accent-blue);
+  margin: 0.75rem 0 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in oklch, var(--result) 30%, transparent);
+  border-left: 5px solid var(--result);
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--result) var(--tint), var(--background));
+
+  &[data-kind="prime"] {
+    --result: var(--accent-teal);
+  }
+
+  &[data-kind="composite"] {
+    --result: var(--accent-orange);
+  }
+
+  &[data-kind="probably-prime"] {
+    --result: var(--accent-violet);
+  }
+
+  > h2:first-child,
+  > p:first-child {
+    margin-top: 0;
+    color: var(--result);
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}

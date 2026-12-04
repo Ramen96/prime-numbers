@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const SMALL_BUTTON_CLASSES =
-  "min-h-11 rounded-md px-3 text-sm focus-visible:outline-2 focus-visible:outline-(--heat-text)";
 
 /** "Reset records", with a confirmation step so it can't happen by accident. */
 export function ResetRecordsControl({ onResetRecords }: { onResetRecords: () => void }) {
@@ -25,7 +23,7 @@ export function ResetRecordsControl({ onResetRecords }: { onResetRecords: () => 
         ref={resetButtonRef}
         type="button"
         onClick={() => setIsConfirming(true)}
-        className={`${SMALL_BUTTON_CLASSES} -ml-3 text-muted underline underline-offset-2 hover:text-foreground`}
+        className="button"
       >
         Reset records
       </button>
@@ -43,14 +41,14 @@ export function ResetRecordsControl({ onResetRecords }: { onResetRecords: () => 
             onResetRecords();
             setIsConfirming(false);
           }}
-          className={`${SMALL_BUTTON_CLASSES} bg-(--hot-surface) font-medium text-white`}
+          className="button button-danger"
         >
           Reset
         </button>
         <button
           type="button"
           onClick={() => setIsConfirming(false)}
-          className={`${SMALL_BUTTON_CLASSES} border border-rule`}
+          className="button"
         >
           Cancel
         </button>

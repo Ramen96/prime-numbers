@@ -55,14 +55,14 @@ export default async function ListedNumberPage({ params }: Params) {
       {/* long neighbours share a narrow screen: each may wrap */}
       <nav aria-label="Nearby numbers" className="mt-4 flex justify-between gap-4 text-sm [overflow-wrap:anywhere]">
         {previous !== null ? (
-          <Link href={`/is-prime/${previous}`} className="min-w-0">
+          <Link href={`/is-prime/${previous}`} className="link-card min-w-0">
             ← {shortNumber(previous)}
           </Link>
         ) : (
           <span />
         )}
         {next !== null && (
-          <Link href={`/is-prime/${next}`} className="min-w-0 text-right">
+          <Link href={`/is-prime/${next}`} className="link-card min-w-0 justify-end text-right">
             {shortNumber(next)} →
           </Link>
         )}

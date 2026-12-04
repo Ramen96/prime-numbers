@@ -64,6 +64,22 @@
   }
 }
 
+// a destructive confirmation (Reset records): white on red, 5.7:1
+.button-danger.button-danger {
+  border-color: var(--hot-surface);
+  background: var(--hot-surface);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in oklch, var(--hot-surface) 80%, black);
+    background: color-mix(in oklch, var(--hot-surface) 80%, black);
+  }
+
+  &:focus-visible {
+    outline-color: var(--hot-surface);
+  }
+}
+
 // a “… →” link on its own line, as a card the width of the text
 .link-card.link-card {
   display: flex;

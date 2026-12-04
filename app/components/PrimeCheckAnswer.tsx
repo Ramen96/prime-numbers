@@ -49,37 +49,40 @@ export function PrimeCheckAnswer({ answer, elapsedMs, note, builtAhead = false }
   const certificate = answer.kind === "prime" && answer.proof.by === "certificate" ? answer.proof.steps : null;
   return (
     <div className="mt-2" data-testid="prime-check-result" data-kind={answer.kind}>
-      {/* inline, to override the article's h2 margin and size (.prose h2), which outrank utilities */}
-      <h2 style={HEADLINE_STYLE} className="font-semibold" data-testid="prime-check-headline">
-        {headline}
-      </h2>
-      {digits >= FULL_NUMBER_FROM_DIGITS && digits <= MAX_DIGITS_SHOWN_OPEN && (
-        <p className="mt-2 font-mono leading-snug break-words" data-testid="prime-check-value">
-          <WrappableNumber value={answer.value} />
-        </p>
-      )}
-      {digits > MAX_DIGITS_SHOWN_OPEN && (
-        <details className="mt-2 rounded-md border border-rule px-3 py-2">
-          <summary className="cursor-pointer text-sm">Show all {formatWholeNumber(BigInt(digits))} digits</summary>
-          <p className="mt-2 font-mono text-sm leading-snug break-words" data-testid="prime-check-value">
+      {/* the verdict, in its colour (the headline says it in words too); the certificate follows outside it */}
+      <div className="result-card" data-kind={answer.kind}>
+        {/* inline, to override the article's h2 margin and size (.prose h2), which outrank utilities */}
+        <h2 style={HEADLINE_STYLE} className="font-semibold" data-testid="prime-check-headline">
+          {headline}
+        </h2>
+        {digits >= FULL_NUMBER_FROM_DIGITS && digits <= MAX_DIGITS_SHOWN_OPEN && (
+          <p className="mt-2 font-mono leading-snug break-words" data-testid="prime-check-value">
             <WrappableNumber value={answer.value} />
           </p>
-        </details>
-      )}
-      <p className="mt-2">{explanation}</p>
-      {answer.kind === "prime" && <Position prime={answer.value} />}
-      {note && (
-        <p className="mt-2" data-testid="prime-check-note">
-          {note}
-        </p>
-      )}
-      {elapsedMs !== null && (
-        <p className="mt-2 text-sm text-muted">
-          {formatWholeNumber(BigInt(digits))} {digits === 1 ? "digit" : "digits"}, {certificate ? "proven" : "checked"} in{" "}
-          {elapsedMs < 100 ? "under 0.1 s" : formatDuration(elapsedMs / 1000)}.
-        </p>
-      )}
-      <AnswerActions answer={answer} />
+        )}
+        {digits > MAX_DIGITS_SHOWN_OPEN && (
+          <details className="mt-2 rounded-md border border-rule px-3 py-2">
+            <summary className="cursor-pointer text-sm">Show all {formatWholeNumber(BigInt(digits))} digits</summary>
+            <p className="mt-2 font-mono text-sm leading-snug break-words" data-testid="prime-check-value">
+              <WrappableNumber value={answer.value} />
+            </p>
+          </details>
+        )}
+        <p className="mt-2">{explanation}</p>
+        {answer.kind === "prime" && <Position prime={answer.value} />}
+        {note && (
+          <p className="mt-2" data-testid="prime-check-note">
+            {note}
+          </p>
+        )}
+        {elapsedMs !== null && (
+          <p className="mt-2 text-sm text-muted">
+            {formatWholeNumber(BigInt(digits))} {digits === 1 ? "digit" : "digits"}, {certificate ? "proven" : "checked"} in{" "}
+            {elapsedMs < 100 ? "under 0.1 s" : formatDuration(elapsedMs / 1000)}.
+          </p>
+        )}
+        <AnswerActions answer={answer} />
+      </div>
       {certificate && <CertificateSteps prime={answer.value} steps={certificate} />}
     </div>
   );

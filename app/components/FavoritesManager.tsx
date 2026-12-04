@@ -25,8 +25,8 @@ export function FavoritesManager() {
 
   return (
     <>
-      <section aria-labelledby={recordsHeadingId} className="mt-6 border-t border-rule py-4">
-        <h2 id={recordsHeadingId} className="mb-2 text-xs tracking-widest text-muted uppercase">
+      <section aria-labelledby={recordsHeadingId} className="panel mt-6 mb-6">
+        <h2 id={recordsHeadingId} className="mb-2 text-xs font-semibold tracking-widest text-(--accent-blue) uppercase">
           Your records
         </h2>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm tabular-nums">
@@ -45,7 +45,7 @@ export function FavoritesManager() {
       <section aria-labelledby={favoritesHeadingId} className="flex min-h-0 flex-1 flex-col">
         <h2
           id={favoritesHeadingId}
-          className="mb-2 text-xs tracking-widest text-muted uppercase"
+          className="mb-2 text-xs font-semibold tracking-widest text-(--accent-blue) uppercase"
           data-testid="favorites-count"
         >
           {isFromThisBrowser

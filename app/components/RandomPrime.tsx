@@ -33,7 +33,7 @@ export function RandomPrime() {
 
   return (
     <section className="my-6" data-testid="random-prime">
-      <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-2">
+      <form onSubmit={handleSubmit} className="panel flex flex-wrap items-end gap-2">
         <label className="flex flex-col text-sm">
           <span className="mb-1 text-muted">Digits</span>
           <input
@@ -83,13 +83,15 @@ export function RandomPrime() {
 
       {state.kind === "found" && (
         <div className="mt-2" data-testid="random-prime-result">
-          <p className="font-mono text-lg leading-snug break-words" data-testid="random-prime-value">
-            <WrappableNumber value={state.prime} />
-          </p>
-          <p className="mt-2 text-sm text-muted">
-            {formatWholeNumber(BigInt(state.digits))} digits, found and proven in{" "}
-            {state.elapsedMs < 100 ? "under 0.1 s" : formatDuration(state.elapsedMs / 1000)}.
-          </p>
+          <div className="result-card" data-kind="prime">
+            <p className="font-mono text-lg leading-snug break-words" data-testid="random-prime-value">
+              <WrappableNumber value={state.prime} />
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              {formatWholeNumber(BigInt(state.digits))} digits, found and proven in{" "}
+              {state.elapsedMs < 100 ? "under 0.1 s" : formatDuration(state.elapsedMs / 1000)}.
+            </p>
+          </div>
           <CertificateSteps prime={state.prime} steps={state.certificate} checkerOnThisPage />
         </div>
       )}

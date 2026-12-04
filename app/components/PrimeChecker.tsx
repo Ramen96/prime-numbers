@@ -169,7 +169,7 @@ export function PrimeChecker({ onListedPage = false }: { onListedPage?: boolean 
   return (
     <section className="my-6" data-testid="prime-checker">
       {/* action and name only for a form sent before the script runs: then the browser goes to /is-prime?number=… */}
-      <form onSubmit={handleSubmit} action="/is-prime" className="flex flex-wrap items-end gap-2">
+      <form onSubmit={handleSubmit} action="/is-prime" className="panel flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 grow flex-col text-sm">
           <span className="mb-1 text-muted">Number</span>
           <input
