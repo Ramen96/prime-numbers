@@ -131,7 +131,7 @@ export function InfinitePrimes({ intro, firstBatchFromServer }: Props) {
 
       {/* One screen tall, minus the sticky mobile nav bar and the storage notice. */}
       <div className="flex h-[calc(100dvh-var(--mobile-nav-height)-var(--storage-notice-height))] flex-col desktop:contents">
-        <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-rule px-5 py-4 desktop:col-start-1 desktop:row-start-2 desktop:px-0">
+        <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-[color-mix(in_oklch,var(--heat-color)_30%,var(--rule))] bg-[color-mix(in_oklch,var(--heat-color)_7%,var(--background))] px-5 py-4 desktop:col-start-1 desktop:row-start-2 desktop:rounded-xl desktop:border desktop:px-5">
           <Cpu />
           {/* A size container, so the counter's font can follow its box (cqi): an 8-digit rate,
               “88,888,888”, is 6em wide in this font, so at most 16.5cqi keeps it on one line at any width. */}
@@ -169,7 +169,8 @@ export function InfinitePrimes({ intro, firstBatchFromServer }: Props) {
                 onClick={stop}
                 aria-label={primesTakeMinutes ? "Give up: stop calculating" : "Stop calculating"}
                 data-testid="stop-button"
-                className={`grid h-11 shrink-0 place-items-center rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text) ${calculationIsSlow ? "" : "invisible"}`}
+                // grid! (important) outranks the shared style's inline-flex, so both labels share one cell
+                className={`button grid! shrink-0 place-items-center ${calculationIsSlow ? "" : "invisible"}`}
               >
                 <span className={`col-start-1 row-start-1 ${primesTakeMinutes ? "invisible" : ""}`} aria-hidden>
                   Stop
@@ -238,7 +239,7 @@ export function InfinitePrimes({ intro, firstBatchFromServer }: Props) {
           <JumpForm onJump={handleJump} lastJump={lastJump} />
           {/* desktop only: on phones every line here takes height from the list */}
           <p className="hidden py-3 text-sm desktop:block">
-            <Link href="/is-prime" className="text-(--heat-text) underline underline-offset-2">
+            <Link href="/is-prime" className="link-card">
               Is your number prime? Check it, with a proof →
             </Link>
           </p>

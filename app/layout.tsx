@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "./heat.scss";
 import "./buttons.scss";
+import "./surfaces.scss";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { SiteNav } from "./components/SiteNav";
 import { StorageNotice } from "./components/StorageNotice";

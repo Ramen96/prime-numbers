@@ -218,25 +218,28 @@ export function JumpForm({ onJump, lastJump }: Props) {
           onChange={(event) => setUserInput(event.target.value)}
           aria-invalid={shownError !== null}
           aria-describedby="jump-feedback"
-          className="min-w-0 flex-1 h-11 rounded-md border bg-transparent px-3 tabular-nums outline-none placeholder:font-sans placeholder:text-muted aria-invalid:border-(--hot)"
+          className="min-w-0 flex-1 h-11 rounded-md border border-[color-mix(in_oklch,var(--accent-blue)_45%,var(--rule))] bg-background px-3 tabular-nums placeholder:font-sans placeholder:text-muted focus-visible:border-(--accent-blue) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent-blue) aria-invalid:border-(--hot)"
         />
         <button
           type="submit"
-          className="h-11 rounded-md bg-foreground px-5 font-medium text-background hover:opacity-85 active:opacity-70"
+          className="button button-primary"
         >
           Jump
         </button>
         {/* phones only: a width's worth, never a line of the list's height; desktop has the text button below */}
-        <button
-          type="button"
-          onClick={jumpSomewhereInteresting}
-          aria-label={SURPRISE_LABEL}
-          title={SURPRISE_LABEL}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-rule hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text) desktop:hidden"
-          data-testid="surprise-icon-button"
-        >
-          <CompassIcon />
-        </button>
+        {/* display: contents, so the button sits in the row; the span hides it on desktop (the shared button style outranks a utility on the button itself) */}
+        <span className="contents desktop:hidden">
+          <button
+            type="button"
+            onClick={jumpSomewhereInteresting}
+            aria-label={SURPRISE_LABEL}
+            title={SURPRISE_LABEL}
+            className="button shrink-0 p-0!"
+            data-testid="surprise-icon-button"
+          >
+            <CompassIcon />
+          </button>
+        </span>
       </div>
 
       {/* the rulers beside the line, in its font, so their text never joins what the line says */}
@@ -272,11 +275,11 @@ export function JumpForm({ onJump, lastJump }: Props) {
         <button
           type="button"
           onClick={jumpSomewhereInteresting}
-          className="h-11 rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)"
+          className="button"
         >
           {SURPRISE_LABEL}
         </button>
-        <Link href="/fun-facts#places-to-visit" className="text-sm text-(--heat-text) underline underline-offset-2">
+        <Link href="/fun-facts#places-to-visit" className="text-sm font-semibold text-(--accent-blue) underline underline-offset-2">
           All the places →
         </Link>
       </div>
