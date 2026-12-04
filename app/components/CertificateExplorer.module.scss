@@ -44,42 +44,19 @@
   margin-top: 0.75rem;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px; // the tap target
-  min-width: 44px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.375rem;
-  background: none;
-  color: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: var(--foreground);
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--heat-text);
-    outline-offset: 2px;
-  }
-}
 
 .described {
   margin-top: 0.75rem !important;
   font-size: 0.9rem;
 }
 
+// the step's numbers, as a card
 .stepFacts {
-  margin: 0.5rem 0 0 !important;
+  margin: 0.75rem 0 0 !important;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: color-mix(in oklch, var(--accent-blue) 5%, var(--background));
   font-size: 0.85rem;
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -87,7 +64,8 @@
 
   dt {
     font-family: var(--font-mono);
-    color: var(--muted);
+    font-weight: 700;
+    color: var(--accent-blue);
   }
 
   dd {
@@ -97,10 +75,37 @@
   }
 }
 
+// what the two halves of the picture show: two callouts, side by side when there's room,
+// each only as tall as its own text
 .pictureNotes {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--muted);
+  display: grid;
+  align-items: start;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  p {
+    --note: var(--accent-violet);
+    margin: 0 !important;
+    padding: 0.75rem 1rem;
+    border: 1px solid color-mix(in oklch, var(--note) 25%, transparent);
+    border-left: 4px solid var(--note);
+    border-radius: 0.6rem;
+    background: color-mix(in oklch, var(--note) var(--tint), var(--background));
+  }
+
+  p[data-side="right"] {
+    --note: var(--accent-teal);
+  }
+
+  strong {
+    color: var(--note);
+    font-weight: 700;
+  }
 }
 
 // beside its point, never on it
@@ -189,19 +194,10 @@
   }
 }
 
-.button[hidden] {
-  display: none;
-}
-
 .hint {
   margin-top: 0.5rem !important;
   font-size: 0.8rem;
   color: var(--muted);
-}
-
-.primary {
-  border-color: var(--heat-text);
-  font-weight: 600;
 }
 
 .tourStop {

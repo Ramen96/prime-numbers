@@ -50,7 +50,7 @@ export function RandomPrime() {
         <button
           type="submit"
           disabled={finding}
-          className="h-11 rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text) disabled:text-muted"
+          className="button button-primary"
         >
           Find a random prime
         </button>
@@ -59,7 +59,7 @@ export function RandomPrime() {
             type="button"
             onClick={giveUp}
             aria-label="Give up: stop finding this prime"
-            className="h-11 rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)"
+            className="button"
           >
             Give up
           </button>

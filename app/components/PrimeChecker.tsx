@@ -22,8 +22,9 @@ import { MAX_DIGITS_IN_URL, PrimeCheckAnswer } from "./PrimeCheckAnswer";
 /** The checking row shows the time from this long on. */
 const SHOW_CHECKING_TIME_AFTER_MS = 1000;
 
-const BUTTON_CLASS =
-  "h-11 rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text) disabled:text-muted";
+/** The site's shared button style (app/buttons.scss); the main action adds button-primary. */
+const BUTTON_CLASS = "button";
+const MAIN_BUTTON_CLASS = "button button-primary";
 
 /** A listed number's own page: built ahead of time with its answer (app/is-prime/[n]). */
 const listedPage = (value: bigint) => `/is-prime/${value}`;
@@ -187,7 +188,7 @@ export function PrimeChecker({ onListedPage = false }: { onListedPage?: boolean 
             className="h-11 w-full min-w-0 rounded-md border border-rule bg-background px-3 font-mono focus-visible:outline-2 focus-visible:outline-(--heat-text)"
           />
         </label>
-        <button type="submit" className={BUTTON_CLASS}>
+        <button type="submit" className={MAIN_BUTTON_CLASS}>
           Check
         </button>
         {running && (
@@ -204,7 +205,7 @@ export function PrimeChecker({ onListedPage = false }: { onListedPage?: boolean 
       {shown && <PrimeCheckAnswer answer={shown.answer} elapsedMs={shown.elapsedMs} />}
       {canProve && (
         <div className="mt-3">
-          <button type="button" onClick={prove} className={BUTTON_CLASS}>
+          <button type="button" onClick={prove} className={MAIN_BUTTON_CLASS}>
             Prove it
           </button>
           <ProofEstimate digits={shown.answer.value.toString().length} />

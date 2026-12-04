@@ -1,9 +1,11 @@
-// A section's deeper levels on /how-it-works (DepthSection.tsx): each a <details>
-// hanging off a rail, nested in the one before, so the depth reads at a glance.
+// A section's deeper levels on a layered page (DepthSection.tsx; the section itself is
+// Section.tsx): each a <details> hanging off a rail in the level's colour, nested in the
+// one before, so the depth reads at a glance.
 
 .level {
+  --level: var(--accent-blue);
   margin: 1.25rem 0;
-  border-left: 2px solid var(--rule);
+  border-left: 2px solid color-mix(in oklch, var(--level) 35%, transparent);
   padding-left: 1rem;
 
   // three levels deep a phone has little room left: indent less there
@@ -11,8 +13,16 @@
     padding-left: 0.6rem;
   }
 
+  &[data-depth="3"] {
+    --level: var(--accent-violet);
+  }
+
+  &[data-depth="4"] {
+    --level: var(--accent-orange);
+  }
+
   &[open] {
-    border-left-color: color-mix(in oklch, var(--heat-text) 45%, var(--rule));
+    border-left-color: var(--level);
   }
 }
 
@@ -22,10 +32,14 @@
   gap: 0.5rem;
   min-height: 44px; // the tap target
   width: fit-content;
+  padding: 0 0.95rem 0 0.8rem;
+  border: 1px solid color-mix(in oklch, var(--level) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--level) var(--tint), var(--background));
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--level);
   list-style: none;
 
   &::-webkit-details-marker {
@@ -48,21 +62,18 @@
   }
 
   details[open] > & {
-    color: var(--foreground);
-
     &::before {
       transform: rotate(45deg);
     }
   }
 
   &:hover {
-    color: var(--foreground);
+    background: color-mix(in oklch, var(--level) var(--tint-strong), var(--background));
   }
 
   &:focus-visible {
-    outline: 2px solid var(--heat-text);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline: 2px solid var(--level);
+    outline-offset: 3px;
   }
 }
 

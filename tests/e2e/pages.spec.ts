@@ -24,7 +24,7 @@ test.describe("/how-it-works", () => {
     expect(html).toContain('<math display="block">');
     expect(html).toContain("<msqrt>");
     // the fun facts moved to their own page; the old anchor lands on the link to it
-    expect(html).toMatch(/<p id="fun-facts"><a href="\/fun-facts">Fun facts about primes have a page of their own →<\/a><\/p>/);
+    expect(html).toMatch(/<p id="fun-facts"><a class="link-card" href="\/fun-facts">Fun facts about primes have a page of their own →<\/a><\/p>/);
     expect(html).toContain('<link rel="canonical" href="https://everyprimenumber.com/how-it-works"/>');
     expect(html).toContain('<meta property="og:url" content="https://everyprimenumber.com/how-it-works"/>');
   });

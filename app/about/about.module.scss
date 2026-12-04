@@ -1,0 +1,18 @@
+// /about's questions, each a card in the FAQ section's accent (After completion 3g).
+// Doubled class, to outrank the article's h3 and p margins (.prose h3, .prose p).
+.question.question {
+  margin: 0 0 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid color-mix(in oklch, var(--accent) 28%, transparent);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.6rem;
+  background: color-mix(in oklch, var(--accent) 6%, var(--background));
+
+  h3 {
+    margin-top: 0;
+  }
+
+  p {
+    margin-bottom: 0;
+  }
+}

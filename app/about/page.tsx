@@ -3,6 +3,9 @@ import { anchorForQuestion, DATA_FAQ_QUESTION } from "@/lib/faqAnchors";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { AUTHOR_NAME, AUTHOR_URL, GITHUB_URL } from "@/lib/site";
 import { Article } from "../components/Article";
+import { KeyFigure } from "../components/KeyFigure";
+import { Section } from "../components/Section";
+import styles from "./about.module.scss";
 
 export const metadata = pageMetadata({
   title: "About | Every Prime Number",
@@ -52,7 +55,7 @@ const FREQUENTLY_ASKED_QUESTIONS = [
     answer: (
       <>
         Because primes get rarer as numbers get bigger. Near a million, about one number in 14
-        is prime; near a trillion, about one in 28. Each number also takes more work to rule
+        is prime; near a trillion, <KeyFigure>about one in 28</KeyFigure>. Each number also takes more work to rule
         out. So the further you go, the longer each batch of 500 primes takes, and the
         primes-per-second counter falls. The slowdown is real math, not a special effect.
       </>
@@ -64,7 +67,7 @@ const FREQUENTLY_ASKED_QUESTIONS = [
       <>
         After you jump, the site doesn’t know exactly how many primes it skipped, so the
         position labels (#n) are estimates, made with the logarithmic integral. They’re very
-        close: about 0.0001% off at a trillion. Scroll back down to 2 and they become exact.{" "}
+        close: <KeyFigure>about 0.0001%</KeyFigure> off at a trillion. Scroll back down to 2 and they become exact.{" "}
         <Link href="/how-it-works#estimated-positions">More on how it estimates.</Link>
       </>
     ),
@@ -76,7 +79,7 @@ const FREQUENTLY_ASKED_QUESTIONS = [
         No, not in the site’s code: the jump box takes any number your browser can hold, typed
         out or written as a power, like 10^1000000. In Chrome that’s over 300 million digits. How far the list can actually go depends
         on what can be proven. To sieve near a number <em>x</em> completely, the site needs
-        every prime up to √<em>x</em>; near 2⁶⁴ (about 18 quintillion) that’s 203,280,221 of
+        every prime up to √<em>x</em>; near 2⁶⁴ (about 18 quintillion) that’s <KeyFigure>203,280,221</KeyFigure> of
         them. Past a point it measures on your device, it sieves with far fewer and proves each
         remaining number with a Miller–Rabin test, which is a proof only below about 3.3 × 10²⁴.
         Past that, each prime gets an elliptic curve certificate, checked separately before
@@ -106,7 +109,7 @@ const FREQUENTLY_ASKED_QUESTIONS = [
         Your browser either doesn’t offer WebGPU, or only offers a software version that runs
         on your processor, which would be slower than proving there directly. So the CPU does
         all the work. Every prime is still proven and checked exactly the same way; only very
-        large numbers take longer, up to about 1.9 times as long on the list near 200 digits.
+        large numbers take longer, up to <KeyFigure>about 1.9 times</KeyFigure> as long on the list near 200 digits.
       </>
     ),
   },
@@ -148,13 +151,15 @@ export default function AboutPage() {
         .
       </p>
 
-      <h2 id="faq">Frequently asked questions</h2>
-      {FREQUENTLY_ASKED_QUESTIONS.map(({ question, answer }) => (
-        <section key={question}>
-          <h3 id={anchorForQuestion(question)}>{question}</h3>
-          <p>{answer}</p>
-        </section>
-      ))}
+      <Section id="faq" title="Frequently asked questions">
+        {FREQUENTLY_ASKED_QUESTIONS.map(({ question, answer }) => (
+          <section key={question} className={styles.question}>
+            <h3 id={anchorForQuestion(question)}>{question}</h3>
+            <p>{answer}</p>
+          </section>
+        ))}
+      </Section>
+
     </Article>
   );
 }

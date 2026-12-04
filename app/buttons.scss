@@ -1,0 +1,117 @@
+// The site's shared button style (After completion 3g), for <button>s and for links
+// that act as buttons (downloads, “… →” cards). Global classes, not a module, so any
+// component can use them: `button`, `button button-primary`, `link-card`.
+//
+// The doubled class (.button.button) outranks the article's link style (.prose a,
+// one class and one element), so a download link in an article looks like a button.
+
+.button.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px; // the tap target
+  min-width: 44px;
+  padding: 0 1rem;
+  border: 1.5px solid color-mix(in oklch, var(--accent-blue) 55%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in oklch, var(--accent-blue) var(--tint), var(--background));
+  color: var(--accent-blue);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent-blue);
+    background: color-mix(in oklch, var(--accent-blue) var(--tint-strong), var(--background));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 5px color-mix(in oklch, var(--accent-blue) 25%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  // a toggle that's on (Favorite, Play): filled more strongly, with a solid edge
+  &[aria-pressed="true"] {
+    border-color: var(--accent-blue);
+    background: color-mix(in oklch, var(--accent-blue) var(--tint-strong), var(--background));
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.button-primary.button-primary {
+  border-color: var(--button-primary);
+  background: var(--button-primary);
+  color: var(--on-button-primary);
+
+  &:hover:not(:disabled) {
+    border-color: var(--button-primary-hover);
+    background: var(--button-primary-hover);
+  }
+}
+
+// a “… →” link on its own line, as a card the width of the text
+.link-card.link-card {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid color-mix(in oklch, var(--accent-blue) 40%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in oklch, var(--accent-blue) var(--tint), var(--background));
+  color: var(--accent-blue);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+
+  &:hover {
+    border-color: var(--accent-blue);
+    background: color-mix(in oklch, var(--accent-blue) var(--tint-strong), var(--background));
+    transform: translateX(2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 3px;
+  }
+}
+
+// a list of “… →” links (“More about primes”), each a card, without bullets
+.link-cards.link-cards {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button.button,
+  .link-card.link-card {
+    transition: none;
+  }
+
+  .link-card.link-card:hover {
+    transform: none;
+  }
+}

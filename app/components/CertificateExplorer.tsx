@@ -350,7 +350,7 @@ export function CertificateExplorer({ steps, primeName, children }: Props) {
           onKeyDown={onDialogKeyDown}
         >
           <div className={styles.topBar} hidden={!expanded}>
-            <button type="button" className={styles.button} onClick={shrink}>
+            <button type="button" className="button" onClick={shrink}>
               Shrink back
             </button>
           </div>
@@ -379,57 +379,57 @@ export function CertificateExplorer({ steps, primeName, children }: Props) {
               {tour !== null ? (
                 <>
                   {!reducedMotion && (
-                    <button type="button" className={styles.button} onClick={() => setTour({ index: tour.index, playing: !playing })} disabled={tour.index === stops.length - 1} data-testid="tour-play">
+                    <button type="button" className="button" onClick={() => setTour({ index: tour.index, playing: !playing })} disabled={tour.index === stops.length - 1} data-testid="tour-play">
                       {playing ? "Pause" : "Play"}
                     </button>
                   )}
-                  <button type="button" className={styles.button} onClick={() => setTour({ index: tour.index - 1, playing: false })} disabled={tour.index === 0}>
+                  <button type="button" className="button" onClick={() => setTour({ index: tour.index - 1, playing: false })} disabled={tour.index === 0}>
                     Back
                   </button>
-                  <button type="button" className={styles.button} onClick={() => setTour({ index: tour.index + 1, playing: false })} disabled={tour.index === stops.length - 1}>
+                  <button type="button" className="button" onClick={() => setTour({ index: tour.index + 1, playing: false })} disabled={tour.index === stops.length - 1}>
                     Next
                   </button>
-                  <button type="button" className={styles.button} onClick={endTour}>
+                  <button type="button" className="button" onClick={endTour}>
                     Explore freely
                   </button>
                 </>
               ) : view === "chain" ? (
                 <>
-                  <button type="button" className={styles.button} onClick={() => flyTo(selected - 1)} disabled={selected === 0} aria-label="Previous star">
+                  <button type="button" className="button" onClick={() => flyTo(selected - 1)} disabled={selected === 0} aria-label="Previous star">
                     ←
                   </button>
-                  <button type="button" className={styles.button} onClick={() => flyTo(selected + 1)} disabled={selected === stars.length - 1} aria-label="Next star">
+                  <button type="button" className="button" onClick={() => flyTo(selected + 1)} disabled={selected === stars.length - 1} aria-label="Next star">
                     →
                   </button>
-                  <button type="button" className={styles.button} onClick={zoomIn} disabled={!step}>
+                  <button type="button" className="button" onClick={zoomIn} disabled={!step}>
                     Open this step
                   </button>
-                  <button type="button" className={styles.button} onClick={zoomOut}>
+                  <button type="button" className="button" onClick={zoomOut}>
                     Back to the overview
                   </button>
                 </>
               ) : (
                 <>
-                  <button type="button" className={styles.button} onClick={zoomOut}>
+                  <button type="button" className="button" onClick={zoomOut}>
                     Back to the overview
                   </button>
-                  <button type="button" className={styles.button} onClick={() => turn(-0.35, 0)} aria-label="Turn the torus left">
+                  <button type="button" className="button" onClick={() => turn(-0.35, 0)} aria-label="Turn the torus left">
                     ↺
                   </button>
-                  <button type="button" className={styles.button} onClick={() => turn(0.35, 0)} aria-label="Turn the torus right">
+                  <button type="button" className="button" onClick={() => turn(0.35, 0)} aria-label="Turn the torus right">
                     ↻
                   </button>
-                  <button type="button" className={styles.button} onClick={() => turn(0, -0.35)} aria-label="Tip the torus back">
+                  <button type="button" className="button" onClick={() => turn(0, -0.35)} aria-label="Tip the torus back">
                     ↑
                   </button>
                 </>
               )}
               {tour === null && (
-                <button type="button" className={`${styles.button} ${styles.primary}`} onClick={startTour} data-testid="tour-start">
+                <button type="button" className="button button-primary" onClick={startTour} data-testid="tour-start">
                   Take the tour
                 </button>
               )}
-              <button ref={expandButtonRef} type="button" className={styles.button} onClick={expand} hidden={expanded} data-testid="certificate-expand">
+              <button ref={expandButtonRef} type="button" className="button" onClick={expand} hidden={expanded} data-testid="certificate-expand">
                 Full window
               </button>
             </div>
@@ -473,12 +473,12 @@ export function CertificateExplorer({ steps, primeName, children }: Props) {
                   </dd>
                 </dl>
                 <div className={styles.pictureNotes}>
-                  <p>
-                    Left: over the complex numbers, every non-singular elliptic curve is a torus, so this picture is the
+                  <p data-side="left">
+                    <strong>Left:</strong> over the complex numbers, every non-singular elliptic curve is a torus, so this picture is the
                     same for every step. It isn’t this curve’s own shape, and <em>Q</em> isn’t on it.
                   </p>
-                  <p>
-                    Right: modulo <em>N</em>, the curve is a finite set of points. Adding <em>Q</em> to itself gives 2
+                  <p data-side="right">
+                    <strong>Right:</strong> modulo <em>N</em>, the curve is a finite set of points. Adding <em>Q</em> to itself gives 2
                     <em>Q</em>, 3<em>Q</em>, …, and after exactly <em>q</em> steps it comes back to <em>O</em>, the
                     identity: <em>q</em> points in all, drawn as a loop and not to scale. The checker confirmed that{" "}
                     <em>Q</em> is on the curve, that <em>q</em> · <em>Q</em> = <em>O</em>, and that <em>q</em> is big

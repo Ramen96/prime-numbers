@@ -3,6 +3,8 @@ import { buildTimePrimeCounts } from "@/lib/buildTimePrimeCounts";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { AUTHOR_NAME, AUTHOR_URL, SITE_URL } from "@/lib/site";
 import { Article } from "../components/Article";
+import { Callout } from "../components/Callout";
+import { KeyFigure } from "../components/KeyFigure";
 import { ApplyDepthScript } from "../components/ApplyDepthScript";
 import { DepthSection } from "../components/DepthSection";
 import { DepthSwitch } from "../components/DepthSwitch";
@@ -123,13 +125,15 @@ export default function RiemannHypothesisPage() {
       lead="The Riemann hypothesis is a 167-year-old claim about where the zeros of one function lie. It decides how closely the primes follow the estimate this site uses to label positions in the list. In November 2026 a proof was announced and checked by computer. This page explains what that means and what it doesn’t, and shows the primes staying inside the line it draws."
     >
       <JsonLd data={ARTICLE_DATA} />
-      <p className="rounded-md border border-rule p-4 text-sm" data-testid="proof-status">
-        Status on {STATUS_CHECKED}: a proof written in the Lean proof language has been checked by computer and
-        certified by the Lean FRO and the Mathlib Initiative. No complete human-readable proof has been published or
-        refereed yet.
-      </p>
+      <Callout kind="note">
+        <p className="text-sm" data-testid="proof-status">
+          Status on {STATUS_CHECKED}: a proof written in the Lean proof language has been checked by computer and
+          certified by the Lean FRO and the Mathlib Initiative. No complete human-readable proof has been published or
+          refereed yet.
+        </p>
+      </Callout>
       <DepthSwitch />
-      <nav aria-label="On this page" className="my-8 rounded-md border border-rule p-4 text-sm">
+      <nav aria-label="On this page" className="my-8 rounded-lg border border-[color-mix(in_oklch,var(--accent-blue)_30%,transparent)] bg-[color-mix(in_oklch,var(--accent-blue)_5%,var(--background))] p-4 text-sm">
         <p className="mb-2! font-semibold">On this page</p>
         <ol>
           {SECTIONS.map((section) => (
@@ -149,8 +153,8 @@ export default function RiemannHypothesisPage() {
               Both axes are logarithmic: each step along them is ten times the last. On those axes the gap and the
               bound both rise along nearly straight lines, because both grow roughly like √<em>x</em>. The space
               between them is the room the primes have left, and they use only a small part of it. At 10¹² the gap
-              is 38,263 and the bound about 1.1 million, 29 times bigger. At 10²⁹ the gap is about 4.6 trillion and
-              the bound about 840 trillion, 185 times bigger.
+              is 38,263 and the bound about 1.1 million, <KeyFigure>29 times bigger</KeyFigure>. At 10²⁹ the gap is about 4.6 trillion and
+              the bound about 840 trillion, <KeyFigure>185 times bigger</KeyFigure>.
             </p>
           </>
         }
@@ -158,7 +162,7 @@ export default function RiemannHypothesisPage() {
           <>
             <p>
               Your browser counts with the same sieve that finds the primes for the list, in a background worker. It
-              counts each batch without building its primes, and stops at 10¹⁰ until you ask for more. Each time the
+              counts each batch without building its primes, and stops at <KeyFigure>10¹⁰</KeyFigure> until you ask for more. Each time the
               count reaches a power of ten, it’s compared with the published value. If they ever differed, the chart
               would stop with an error rather than show a wrong count. The counts below 10⁸ were made when this page
               was built, so the chart is there before anything runs.
@@ -234,14 +238,16 @@ export default function RiemannHypothesisPage() {
         }
         underTheHood={
           <>
-            <p>
-              The zeros and the primes are tied together exactly. Riemann’s explicit formula writes a close relative
-              of the prime count (one that also counts prime powers, with weights) as li(<em>x</em>), minus a sum
-              with one term for each zero, plus small corrections. Each zero adds a wave whose size grows like{" "}
-              <em>x</em> raised to the zero’s real part. A zero with real part ½ adds waves about √<em>x</em> in
-              size. A zero further right would add waves that grow faster, and the count would stray further from
-              li(<em>x</em>).
-            </p>
+            <Callout kind="key-idea">
+              <p>
+                The zeros and the primes are tied together exactly. Riemann’s explicit formula writes a close relative
+                of the prime count (one that also counts prime powers, with weights) as li(<em>x</em>), minus a sum
+                with one term for each zero, plus small corrections. Each zero adds a wave whose size grows like{" "}
+                <em>x</em> raised to the zero’s real part. A zero with real part ½ adds waves about √<em>x</em> in
+                size. A zero further right would add waves that grow faster, and the count would stray further from
+                li(<em>x</em>).
+              </p>
+            </Callout>
           </>
         }
         turtles={
@@ -260,7 +266,7 @@ export default function RiemannHypothesisPage() {
           In 1859 Bernhard Riemann studied a function now called the zeta function, ζ(<em>s</em>). It’s built from
           the whole numbers, and through them from the primes. Some inputs make it zero. The Riemann hypothesis says
           that all the interesting ones lie on one straight line: in the language of complex numbers, every one has
-          real part exactly ½.
+          real part <KeyFigure>exactly ½</KeyFigure>.
         </p>
       </DepthSection>
 
@@ -291,7 +297,7 @@ export default function RiemannHypothesisPage() {
             <p>
               For every <em>x</em> anyone has counted, li(<em>x</em>) is bigger than π(<em>x</em>). It doesn’t stay
               that way: Littlewood proved in 1914 that the difference changes sign infinitely often. Where it first
-              does is still unknown. A sign change is known to happen below 1.3971 × 10³¹⁶, far beyond any count. The
+              does is still unknown. A sign change is known to happen below <KeyFigure>1.3971 × 10³¹⁶</KeyFigure>, far beyond any count. The
               bound holds on both sides of every crossing, since it limits the size of the gap whichever way it
               points.
             </p>
@@ -301,7 +307,7 @@ export default function RiemannHypothesisPage() {
         <p>
           li(<em>x</em>) is the best simple estimate of how many primes there are up to <em>x</em>. The question is
           how far off it can be. The Riemann hypothesis answers it: by about the square root of <em>x</em>, times a
-          small, slowly growing factor. Near a trillion that’s about a million, out of 37.6 billion primes.
+          small, slowly growing factor. Near a trillion that’s <KeyFigure>about a million</KeyFigure>, out of 37.6 billion primes.
         </p>
       </DepthSection>
 
@@ -323,8 +329,8 @@ export default function RiemannHypothesisPage() {
             </p>
             <p>
               Alpöge wrote that he intends “to write it properly”. A long guide in classical mathematical language is
-              under way: “The Alpöge–Claude proof of the Riemann hypothesis explained for the Riemann zeta function”,
-              265 pages, a working draft dated 22 November 2026, written by Claude, Codex and Gemini at the request of
+              under way: “The Alpöge–Claude proof of the Riemann hypothesis explained for the Riemann zeta function”,{" "}
+              <KeyFigure>265 pages</KeyFigure>, a working draft dated 22 November 2026, written by Claude, Codex and Gemini at the request of
               Michael Rubinstein. It’s an aid to studying the proof, not a proof itself. It reduces the hypothesis to
               thirteen stated hypotheses, and says none of them is proved outright there.
             </p>
@@ -332,20 +338,22 @@ export default function RiemannHypothesisPage() {
         }
         underTheHood={
           <>
-            <p>
-              A proof checker trusts very little: a small kernel, the axioms of its logic, and the statement it was
-              asked to check. If those are right, the proof is right, however long it is. What it can’t do is explain
-              the proof, or say whether its ideas are new or simpler than they look. That takes people reading it,
-              which has only begun. It’s the same idea as{" "}
-              <Link href="/how-it-works#proving-huge-primes">this site’s certificates</Link>: checking a proof is far
-              easier than finding one, so the checker can be small and trusted while the search is huge.
-            </p>
+            <Callout kind="key-idea">
+              <p>
+                A proof checker trusts very little: a small kernel, the axioms of its logic, and the statement it was
+                asked to check. If those are right, the proof is right, however long it is. What it can’t do is explain
+                the proof, or say whether its ideas are new or simpler than they look. That takes people reading it,
+                which has only begun. It’s the same idea as{" "}
+                <Link href="/how-it-works#proving-huge-primes">this site’s certificates</Link>: checking a proof is far
+                easier than finding one, so the checker can be small and trusted while the search is huge.
+              </p>
+            </Callout>
           </>
         }
         turtles={
           <>
             <p>
-              The Lean archive is large: 175,187 files, about 17 million lines. Terence Tao called it “an (enormous)
+              The Lean archive is large: <KeyFigure>175,187 files</KeyFigure>, <KeyFigure>about 17 million lines</KeyFigure>. Terence Tao called it “an (enormous)
               Lean-only proof” and wrote that “the digestion process will take some time”.
             </p>
           </>
@@ -367,7 +375,7 @@ export default function RiemannHypothesisPage() {
         deeper={
           <>
             <p>
-              The bound is generous. At 10¹² the gap is 38,263 and the bound about 1.1 million. At 10²⁹ the gap is
+              The bound is generous. At 10¹² the gap is <KeyFigure>38,263</KeyFigure> and the bound about 1.1 million. At 10²⁹ the gap is
               about 4.6 trillion and the bound about 840 trillion. Schoenfeld’s statement starts at 2,657; below that
               it isn’t claimed. And the bound isn’t part of the Lean proof. The Lean archive proves the hypothesis
               itself. The step from the hypothesis to the bound is Schoenfeld’s 1976 paper, read and refereed by
@@ -401,7 +409,7 @@ export default function RiemannHypothesisPage() {
           In 1976 Lowell Schoenfeld proved that if the Riemann hypothesis is true, then for every <em>x</em> from
           2,657 up, |π(<em>x</em>) − li(<em>x</em>)| &lt; √<em>x</em> · ln <em>x</em> / (8π). Part of that range was
           settled without the hypothesis: Daniel Johnston showed that the bound holds for every <em>x</em> from 2,657
-          to 1.101 × 10²⁶, using Platt and Trudgian’s check of the zeros. What the 2026 proof adds is the rest. For
+          to <KeyFigure>1.101 × 10²⁶</KeyFigure>, using Platt and Trudgian’s check of the zeros. What the 2026 proof adds is the rest. For
           every <em>x</em> beyond 1.101 × 10²⁶, the bound now follows from the computer-checked proof together with
           Schoenfeld’s paper.
         </p>
@@ -422,14 +430,16 @@ export default function RiemannHypothesisPage() {
         }
         underTheHood={
           <>
-            <p>
-              The site computes li(<em>x</em>) with{" "}
-              <Link href="/how-it-works#ramanujan-series">Ramanujan’s series</Link>, and past 10³⁰⁰ with an
-              asymptotic expansion. Ordinary numbers keep about 16 significant digits. That’s far finer than the
-              bound for most of the list, but not everywhere: measured against a 60-digit li, a label’s own error
-              first goes past the bound near 1.6 × 10³³, and from about 2.5 × 10³⁴ it’s past it at every size tried.
-              There the bound says nothing more about the labels than their rounding already does.
-            </p>
+            <Callout kind="careful">
+              <p>
+                The site computes li(<em>x</em>) with{" "}
+                <Link href="/how-it-works#ramanujan-series">Ramanujan’s series</Link>, and past 10³⁰⁰ with an
+                asymptotic expansion. Ordinary numbers keep about 16 significant digits. That’s far finer than the
+                bound for most of the list, but not everywhere: measured against a 60-digit li, a label’s own error
+                first goes past the bound near <KeyFigure>1.6 × 10³³</KeyFigure>, and from about 2.5 × 10³⁴ it’s past it at every size tried.
+                There the bound says nothing more about the labels than their rounding already does.
+              </p>
+            </Callout>
           </>
         }
       >
@@ -438,7 +448,7 @@ export default function RiemannHypothesisPage() {
           estimate, “≈ #n”, from li(<em>x</em>) (<Link href="/how-it-works#estimated-positions">how it works</Link>
           ). Schoenfeld’s bound limits how far off such a label can be. Jumping to a trillion lands on
           1,000,000,000,039, labelled ≈ #37,607,950,282. The bound there is about 1.1 million, and the true position
-          is about 38,000 lower.
+          is <KeyFigure>about 38,000 lower</KeyFigure>.
         </p>
       </DepthSection>
 
