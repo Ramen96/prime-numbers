@@ -15,8 +15,8 @@ import {
   type TrialDivision,
 } from "@/lib/trialDivisionDemo";
 
-const BUTTON_CLASS =
-  "h-11 rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)";
+/** The site's shared button style (app/buttons.scss); the main action adds button-primary. */
+const BUTTON_CLASS = "button button-primary";
 // inline, to override the article's list style (.prose ol), which outranks utilities
 const LIST_STYLE = { listStyle: "none", paddingLeft: 0 } as const;
 

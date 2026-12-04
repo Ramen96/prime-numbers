@@ -156,28 +156,6 @@
   }
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px; // the tap target
-  padding: 0 1rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.375rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-  background: none;
-  color: inherit;
-  width: fit-content;
-
-  &:hover {
-    border-color: var(--foreground);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--heat-text);
-    outline-offset: 2px;
-  }
-}
 
 .numbers {
   margin-top: 0.75rem;

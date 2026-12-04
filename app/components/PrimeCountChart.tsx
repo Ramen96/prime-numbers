@@ -196,19 +196,19 @@ export function PrimeCountChart({ built }: Props) {
       </figcaption>
       <div className={styles.controls} hidden={!hydrated} suppressHydrationWarning>
         {status.kind === "counting" && (
-          <button type="button" className={styles.button} onClick={stop}>
+          <button type="button" className="button" onClick={stop}>
             Stop
           </button>
         )}
         {(status.kind === "reached-target" || (status.kind === "paused" && status.byReader)) && (
-          <button type="button" className={styles.button} onClick={keepCounting}>
+          <button type="button" className="button" onClick={keepCounting}>
             Keep counting
           </button>
         )}
       </div>
 
       <details className={styles.numbers}>
-        <summary className={styles.button}>Show the numbers</summary>
+        <summary className="button">Show the numbers</summary>
         <div className={styles.tableBox} role="region" aria-label="The prime counts in the chart" tabIndex={0}>
           <table>
             <thead>

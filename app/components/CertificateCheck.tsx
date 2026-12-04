@@ -3,8 +3,8 @@
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
 import { useCertificateCheck } from "@/lib/primes/useCertificateCheck";
 
-const BUTTON_CLASSES =
-  "h-11 rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text) disabled:text-muted";
+/** The site's shared button style (app/buttons.scss); the main action adds button-primary. */
+const BUTTON_CLASSES = "button";
 
 /**
  * The random-prime page's “Check a certificate”: paste one, or choose a file, in
@@ -50,10 +50,10 @@ export function CertificateCheck() {
           className="block w-full rounded-md border border-rule bg-background p-3 font-mono text-xs focus-visible:outline-2 focus-visible:outline-(--heat-text)"
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="submit" disabled={checking} className={BUTTON_CLASSES}>
+          <button type="submit" disabled={checking} className={`${BUTTON_CLASSES} button-primary`}>
             Check certificate
           </button>
-          <label className={`${BUTTON_CLASSES} inline-flex cursor-pointer items-center focus-within:outline-2 focus-within:outline-(--heat-text)`}>
+          <label className={`${BUTTON_CLASSES} focus-within:outline-2 focus-within:outline-offset-3 focus-within:outline-(--accent-blue)`}>
             Choose a file
             <input type="file" accept=".json,.txt,application/json,text/plain" onChange={handleFile} className="sr-only" />
           </label>

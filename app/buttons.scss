@@ -42,6 +42,12 @@
     cursor: default;
   }
 
+  // a toggle that's on (Favorite, Play): filled more strongly, with a solid edge
+  &[aria-pressed="true"] {
+    border-color: var(--accent-blue);
+    background: color-mix(in oklch, var(--accent-blue) var(--tint-strong), var(--background));
+  }
+
   &[hidden] {
     display: none;
   }
@@ -84,6 +90,18 @@
   &:focus-visible {
     outline: 2px solid var(--accent-blue);
     outline-offset: 3px;
+  }
+}
+
+// a list of “… →” links (“More about primes”), each a card, without bullets
+.link-cards.link-cards {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: 0;
   }
 }
 

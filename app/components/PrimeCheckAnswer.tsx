@@ -24,9 +24,8 @@ const MAX_DIGITS_SHOWN_OPEN = 100;
 const HEADLINE_STYLE = { margin: 0, fontSize: "1.25rem", lineHeight: 1.4, overflowWrap: "anywhere" } as const;
 
 /** The answer's actions: buttons and a link that looks like one. */
-const ACTION_CLASS =
-  "inline-flex h-11 items-center rounded-md border border-rule px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-(--heat-text)";
-const ACTION_LINK_STYLE = { color: "var(--foreground)", textDecoration: "none" } as const;
+/** The site's shared button style (app/buttons.scss). */
+const ACTION_CLASS = "button";
 
 interface Props {
   answer: Answer;
@@ -112,7 +111,7 @@ function AnswerActions({ answer }: { answer: Answer }) {
             aria-pressed={favorite}
             aria-label={`Favorite ${shown}`}
             onClick={() => toggleFavorite(value)}
-            className={`${ACTION_CLASS} gap-2 aria-pressed:text-(--heat-text)`}
+            className={ACTION_CLASS}
           >
             <StarIcon filled={favorite} />
             <span aria-hidden="true">Favorite</span>
@@ -126,8 +125,7 @@ function AnswerActions({ answer }: { answer: Answer }) {
           statusTestId="prime-check-copy-status"
         />
         {inList && (
-          // inline, to override the article's link style (.prose a), which outranks utilities
-          <Link href={`/?jump=${value}`} style={ACTION_LINK_STYLE} className={ACTION_CLASS}>
+          <Link href={`/?jump=${value}`} className={ACTION_CLASS}>
             {kind === "composite" || kind === "neither" ? "See the primes after it" : "Find it in the list"}
           </Link>
         )}

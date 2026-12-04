@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { DEFAULT_DEPTH, depthName, type DepthLevel } from "@/lib/readingDepth";
 import styles from "./DepthSection.module.scss";
+import { Section } from "./Section";
 
 interface Props {
   id: string;
@@ -47,10 +48,9 @@ export function DepthSection({ id, title, children, deeper, underTheHood, turtle
     );
   };
   return (
-    <section className={styles.section} aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+    <Section id={id} title={title}>
       {children}
       {nest(0)}
-    </section>
+    </Section>
   );
 }
