@@ -198,9 +198,10 @@ export function NavLinks() {
       <div
         ref={menuRef}
         id={MENU_ID}
+        // the dimming starts below the bar, so the bar itself stays as it is while the menu is open
         popover="auto"
         data-testid="site-menu"
-        className="fixed inset-x-0 top-(--mobile-nav-height) bottom-auto m-0 max-h-[calc(100dvh-var(--mobile-nav-height))] w-full overflow-y-auto border-b border-rule bg-background px-5 py-4 text-foreground shadow-lg backdrop:bg-black/30 desktop:hidden"
+        className="fixed inset-x-0 top-(--mobile-nav-height) bottom-auto m-0 max-h-[calc(100dvh-var(--mobile-nav-height))] w-full overflow-y-auto border-b border-rule bg-background px-5 py-4 text-foreground shadow-lg backdrop:top-(--mobile-nav-height) backdrop:bg-black/30 desktop:hidden"
       >
         <SiteLinks currentPath={currentPath} inMenu onNavigate={closeMenu} />
       </div>
